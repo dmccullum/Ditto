@@ -218,7 +218,7 @@ struct DittoCommands: Commands {
                 .keyboardShortcut("0", modifiers: .command)
                 .disabled(zoomActions == nil)
             Button("Zoom In") { zoomActions?.zoomIn() }
-                .keyboardShortcut("+", modifiers: .command)
+                .keyboardShortcut("=", modifiers: .command)
                 .disabled(zoomActions?.canZoomIn != true)
             Button("Zoom Out") { zoomActions?.zoomOut() }
                 .keyboardShortcut("-", modifiers: .command)
