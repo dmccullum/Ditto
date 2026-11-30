@@ -432,6 +432,7 @@ struct ContentView: View {
             onEdit: { editingSnippet = snippet },
             onDuplicate: { duplicate(snippet) },
             onCopyShareLink: { copyShareLink(for: snippet) },
+            onShareText: { TextSharePicker.show(snippet.content) },
             onTogglePin: { togglePin(actionTargets(for: snippet)) },
             onDelete: { delete(actionTargets(for: snippet)) },
             onReorder: { reorderSnippetsLocally(to: snippet) },
@@ -778,6 +779,7 @@ struct ContentView: View {
             duplicate: { if let single { duplicate(single) } },
             togglePin: { togglePin(targets) },
             copyShareLink: { if let single { copyShareLink(for: single) } },
+            shareText: { if let single { TextSharePicker.show(single.content) } },
             delete: { delete(targets) }
         )
     }

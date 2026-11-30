@@ -45,7 +45,7 @@ struct HelpView: View {
                 bullet("⌘-click adds or removes cards from the selection; ⇧-click selects a range. Neither copies.")
                 bullet("With several cards selected, ⌘C copies them all: one per line for links, hashtags, and other short lines, with a blank line between longer snippets.")
                 bullet("Press ⌘N or the + button to add a new snippet.")
-                bullet("Right-click a card for Copy, Edit, Duplicate, Pin, Copy Share Link, Open Link (for URLs), and Delete.")
+                bullet("Right-click a card for Copy, Edit, Duplicate, Pin, Copy Share Link, Share Text, Open Link (for URLs), and Delete.")
                 bullet("Drag a card to reorder it, drop it on a category to refile it, or drag it into another app as plain text.")
             }
 

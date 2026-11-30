@@ -61,6 +61,10 @@ struct SnippetActions: Equatable {
     var duplicate: () -> Void
     var togglePin: () -> Void
     var copyShareLink: () -> Void
+    /// Opens the system share picker with the selected snippet's text. Like
+    /// the other closures it reads the snippet when called, so it stays out
+    /// of `==`: a new value is published whenever `ids` changes.
+    var shareText: () -> Void
     var delete: () -> Void
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -254,6 +258,8 @@ struct DittoCommands: Commands {
                 .disabled(count != 1)
             Divider()
             Button("Copy Share Link") { snippetActions?.copyShareLink() }
+                .disabled(count != 1)
+            Button("Share Text…") { snippetActions?.shareText() }
                 .disabled(count != 1)
             Divider()
             Button(snippetActions?.allPinned == true ? "Unpin" : "Pin") { snippetActions?.togglePin() }

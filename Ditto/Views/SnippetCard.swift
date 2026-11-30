@@ -40,6 +40,7 @@ struct SnippetCard: View, Equatable {
     var onEdit: () -> Void
     var onDuplicate: () -> Void
     var onCopyShareLink: () -> Void
+    var onShareText: () -> Void
     var onTogglePin: () -> Void
     var onDelete: () -> Void
     /// macOS 26 only: the drag passed over this card / was dropped on it.
@@ -160,6 +161,7 @@ struct SnippetCard: View, Equatable {
                 Button("Duplicate", action: onDuplicate)
                 Divider()
                 Button("Copy Share Link", action: onCopyShareLink)
+                Button("Share Text…", action: onShareText)
                 Divider()
             }
             Button(allTargetsPinned ? "Unpin" : "Pin", action: onTogglePin)
