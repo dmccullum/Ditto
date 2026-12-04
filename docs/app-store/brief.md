@@ -54,6 +54,7 @@ People browsing the App Store for a snippet or clipboard app see what Ditto does
 - 2026-12-04: The library's top bar shows the selected category as a bold title left of the … menu, replacing the Ditto wordmark; long names shrink to 70% before truncating (Daniel chose option 2). Screens 1, 2 and 4 retaken with it; screen 4 scrolled so the category icon and the first Icon row show in full.
 
 ## Status
+- 2026-12-04: TestFlight build 1.0.0 (2) uploaded; processing in App Store Connect.
 - 2026-12-04: Header and search results images ON HOLD (Daniel). Drafts built, not reviewed, not uploaded. 1206 × 2622 screenshot set added.
 - 2026-12-04: Daniel approved the set as is ("looks good to go"). Reviewer notes on 01 (row blurred under the search pill), 03 (no title match), 05 (no Mac on screen) and 04 (parent sheet edge) were left unfixed.
 - 2026-12-04: Finger on 02 and Ditto in the Dock on 06 done; second reviewer pass next.
