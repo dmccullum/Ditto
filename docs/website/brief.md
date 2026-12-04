@@ -40,6 +40,7 @@ Kept outside `Website/` because `scripts/deploy-site.sh` uploads every file in t
 - 2026-12-04: all six demo cards at every width; under 536px they are one sideways scroll-snap row (78% per card). Text: "These work just like the cards in the app".
 - 2026-12-04: features heading loses the chevron and the count; no keyboard-shortcut chips on the page.
 - 2026-12-04: a blocked clipboard write shows "The browser blocked the copy" instead of "Copied". README gains a Download section (was "ships as source").
+- 2026-12-04: Daniel rolled back the review pass's page changes (bca687a): back to b0620f0, keeping only no chevron, no count and no shortcut chips in the features heading/list. README Download section stays.
 - 2026-12-04: Daniel will review "good means" himself; drafts below stand until he edits them.
 
 ## Status
