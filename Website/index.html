@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#161a24">
-  <title>Ditto — Your snippets, one click away</title>
+  <title>Ditto — Snippet manager for Mac and iPhone</title>
   <meta name="description" content="Ditto keeps the text you paste all the time (hashtags, links, bios, replies, templates) in one place on your Mac and iPhone.">
-  <meta property="og:title" content="Ditto — Your snippets, one click away">
+  <meta property="og:title" content="Ditto — Snippet manager for Mac and iPhone">
   <meta property="og:description" content="Color-coded snippet cards for Mac and iPhone. Click one to copy it, or search from the menu bar.">
   <meta property="og:url" content="https://apps.danielm.cc/ditto/">
   <link rel="canonical" href="https://apps.danielm.cc/ditto/">
@@ -33,24 +33,47 @@
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></symbol>
     <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h7"/><rect x="16" y="9" width="6" height="11" rx="1.5"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3.5 3.5v1.5h-11v-1.5L10 9ZM12 14v7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
 
   <header class="bar">
     <a class="mark" href="#top"><img src="icon.png" alt="" width="34" height="34"> Ditto</a>
-    <a class="glass" href="https://github.com/dmccullum/Ditto">GitHub ↗</a>
+    <nav class="links"><a class="glass" href="https://github.com/dmccullum/Ditto">GitHub ↗</a><a class="glass solid" href="latest.dmg"><svg><use href="#i-download"/></svg>Download</a></nav>
   </header>
 
   <main id="top">
     <section class="hero">
       <h1>The text you paste all the time, <span>one click away.</span></h1>
-      <p class="lede">Ditto keeps hashtags, links, bios, email replies, and templates in one place on your Mac and iPhone. Click a snippet to copy it.</p>
+      <p class="lede">Ditto keeps hashtags, links, bios, email replies, and templates in one place on your Mac and iPhone. Click a snippet to copy it, or search for one from the menu bar.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/dmccullum/Ditto#build-from-source">Build it from source ↗</a>
-        <span class="note">macOS 26 and iOS 26 · Free and open source</span>
+        <a class="button" href="latest.dmg"><svg><use href="#i-download"/></svg>Download for Mac</a>
+        <a class="text-link" href="#get">iPhone: build from source</a>
       </div>
+      <p class="note">macOS 26 or later · Free and open source (GPL-3.0)</p>
+    </section>
 
-      <p class="try">Try it — click a card.</p>
+    <!-- Ported from danielm.cc/apps: the set turns toward the pointer, the phone stands forward in
+         depth, and stacked silhouette layers behind each shot give it thickness when it turns.
+         Sizes: window 84% of the set; phone at 80% of the window's height, dropped 35% of it. -->
+    <section class="shots" aria-label="Screenshots">
+      <div class="stage" data-pointer>
+        <figure class="screens">
+          <div class="screen" style="width: 84%">
+            <img src="ditto-window.webp" width="2000" height="1364" alt="Ditto on the Mac: hashtag and link snippets as colored cards under Hashtags and Links, with the category list in the sidebar">
+            <span class="edge" style="--i: 1"></span><span class="edge" style="--i: 2"></span><span class="edge" style="--i: 3"></span><span class="edge" style="--i: 4"></span><span class="edge" style="--i: 5"></span><span class="edge" style="--i: 6"></span><span class="edge" style="--i: 7"></span>
+          </div>
+          <div class="screen front phone" style="width: 22.43%; margin-top: 20.07%">
+            <img src="ditto-phone.webp" width="978" height="2000" alt="Ditto on iPhone: hashtag snippets with the category rail open">
+            <span class="edge" style="--i: 1"></span><span class="edge" style="--i: 2"></span><span class="edge" style="--i: 3"></span><span class="edge" style="--i: 4"></span><span class="edge" style="--i: 5"></span>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="try" aria-labelledby="try-title">
+      <h2 id="try-title">Click a card to copy its text</h2>
+      <p class="sub">These six work like the cards in the app: the chip counts characters, and a click puts the text on your clipboard.</p>
       <div class="demo-wrap">
       <div class="cards demo">
         <button class="card pink" data-copy="#contentcreator #socialmedia #marketing #digitalmarketing #branding">
@@ -87,47 +110,38 @@
       </div>
     </section>
 
-    <!-- Ported from danielm.cc/apps: the set turns toward the pointer, the phone stands forward in
-         depth, and stacked silhouette layers behind each shot give it thickness when it turns.
-         Sizes: window 84% of the set; phone at 80% of the window's height, dropped 35% of it. -->
-    <section class="shots" aria-label="Screenshots">
-      <div class="stage" data-pointer>
-        <figure class="screens">
-          <div class="screen" style="width: 84%">
-            <img src="ditto-window.webp" width="2000" height="1364" alt="Ditto on the Mac: hashtag and link snippets as colored cards under Hashtags and Links, with the category list in the sidebar">
-            <span class="edge" style="--i: 1"></span><span class="edge" style="--i: 2"></span><span class="edge" style="--i: 3"></span><span class="edge" style="--i: 4"></span><span class="edge" style="--i: 5"></span><span class="edge" style="--i: 6"></span><span class="edge" style="--i: 7"></span>
-          </div>
-          <div class="screen front phone" style="width: 22.43%; margin-top: 20.07%">
-            <img src="ditto-phone.webp" width="978" height="2000" alt="Ditto on iPhone: hashtag snippets with the category rail open">
-            <span class="edge" style="--i: 1"></span><span class="edge" style="--i: 2"></span><span class="edge" style="--i: 3"></span><span class="edge" style="--i: 4"></span><span class="edge" style="--i: 5"></span>
-          </div>
-        </figure>
-      </div>
-    </section>
-
-    <section class="features">
-      <h2 class="group"><svg class="chev"><use href="#i-chevron"/></svg><svg class="sym"><use href="#i-sparkle"/></svg>What it does <span>8</span></h2>
-      <ul class="cards">
-        <li class="card blue"><span class="head"><svg><use href="#i-copy"/></svg><b>Click to copy</b></span><p>Snippets are cards. Click one and it’s on your clipboard.</p></li>
-        <li class="card orange"><span class="head"><svg><use href="#i-folder"/></svg><b>Categories</b></span><p>Give each category its own color and icon, group by category or date, and collapse what you don’t need.</p><span class="chip">⌘⇧N</span></li>
-        <li class="card purple"><span class="head"><svg><use href="#i-search"/></svg><b>Menu bar search</b></span><p>Search and copy from anywhere on the Mac. Paste copied text into Ditto to start a new snippet.</p></li>
-        <li class="card red"><span class="head"><svg><use href="#i-flame"/></svg><b>Frequent and pinned</b></span><p>The snippets you copy most rise to the top, and you can pin the ones you always want close.</p></li>
-        <li class="card teal"><span class="head"><svg><use href="#i-share"/></svg><b>Share links</b></span><p>Copy a <code>ditto://</code> link for a snippet or a whole category. Opening one adds it to a library, merging by name and skipping duplicates.</p></li>
-        <li class="card green"><span class="head"><svg><use href="#i-tray"/></svg><b>Import and export</b></span><p>Back up or move your whole library as a JSON file.</p></li>
-        <li class="card indigo"><span class="head"><svg><use href="#i-bolt"/></svg><b>Shortcuts and Spotlight</b></span><p>Copy and create snippets with App Intents, and find them from Spotlight.</p></li>
-        <li class="card pink"><span class="head"><svg><use href="#i-devices"/></svg><b>Native on both</b></span><p>SwiftUI and SwiftData, with zoomable cards on the Mac and a category rail on iPhone.</p><span class="chip">⌘+ ⌘–</span></li>
+    <section class="features" aria-labelledby="features-title">
+      <h2 class="group" id="features-title"><svg class="chev"><use href="#i-chevron"/></svg><svg class="sym"><use href="#i-sparkle"/></svg>What it does <span>8</span></h2>
+      <ul class="list">
+        <li class="blue"><svg><use href="#i-copy"/></svg><div><b>Click to copy</b><p>Snippets are cards. Click one and its text is on your clipboard.</p></div></li>
+        <li class="orange"><svg><use href="#i-folder"/></svg><div><b>Categories <kbd>⌘⇧N</kbd></b><p>Give each category its own color and icon, group by category or date added, and collapse what you don’t need.</p></div></li>
+        <li class="purple"><svg><use href="#i-search"/></svg><div><b>Menu bar search</b><p>Search and copy from anywhere on the Mac. Paste copied text into Ditto to start a new snippet.</p></div></li>
+        <li class="red"><svg><use href="#i-flame"/></svg><div><b>Frequent and pinned</b><p>The snippets you copy most rise to the top, and pinned ones stay there.</p></div></li>
+        <li class="teal"><svg><use href="#i-share"/></svg><div><b>Share links</b><p>Copy a <code>ditto://</code> link for a snippet or a whole category. Opening one adds it to a library, merging by name and skipping duplicates.</p></div></li>
+        <li class="green"><svg><use href="#i-tray"/></svg><div><b>Import and export</b><p>Back up or move your whole library as a JSON file.</p></div></li>
+        <li class="indigo"><svg><use href="#i-bolt"/></svg><div><b>Shortcuts and Spotlight</b><p>Copy and create snippets with App Intents, and find them from Spotlight.</p></div></li>
+        <li class="pink"><svg><use href="#i-devices"/></svg><div><b>Mac and iPhone <kbd>⌘+</kbd> <kbd>⌘–</kbd></b><p>SwiftUI and SwiftData, with zoomable cards on the Mac and a category rail on iPhone.</p></div></li>
       </ul>
     </section>
 
-    <section class="closing">
-      <img src="icon.png" alt="Ditto app icon" width="88" height="88">
-      <h2>Made by <a href="https://danielm.cc">Daniel McCullum</a></h2>
-      <p>Ditto ships as source for now. Clone it, build it in Xcode, or double-click <b>Build Ditto.command</b>.</p>
-      <a class="button" href="https://github.com/dmccullum/Ditto">View on GitHub ↗</a>
+    <section class="get" id="get" aria-labelledby="get-title">
+      <h2 id="get-title">Get Ditto</h2>
+      <div class="routes">
+        <div class="route">
+          <h3><svg><use href="#i-devices"/></svg>Mac</h3>
+          <p>Download the disk image, open it, and move Ditto to Applications. Needs macOS 26 or later.</p>
+          <a class="button" href="latest.dmg"><svg><use href="#i-download"/></svg>Download for Mac</a>
+        </div>
+        <div class="route">
+          <h3><svg><use href="#i-terminal"/></svg>iPhone</h3>
+          <p>Build it with Xcode 26: open <code>Ditto.xcodeproj</code>, pick the iOS scheme, and choose your team under Signing &amp; Capabilities. Needs iOS 26 or later.</p>
+          <a class="button ghost" href="https://github.com/dmccullum/Ditto#build-from-source">Build steps on GitHub ↗</a>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer><span>Ditto · 2026</span><a href="#top">Back to top ↑</a></footer>
+  <footer><span>Ditto · 2026 · Made by <a href="https://danielm.cc">Daniel McCullum</a></span><a href="https://github.com/dmccullum/Ditto">Source on GitHub ↗</a></footer>
 
   <script>
     // Writes the pointer's horizontal position over each [data-pointer] element to --px (-1 to 1),
