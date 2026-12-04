@@ -35,7 +35,13 @@ Kept outside `Website/` because `scripts/deploy-site.sh` uploads every file in t
 - 2026-12-04: screenshot first — headline, actions, then the Mac + iPhone shots; the click-to-copy demo cards get their own section after.
 - 2026-12-04: features as a plain two-column list (icon, name, one line, key chips), no card boxes.
 - 2026-12-04: page ends on getting it. Mac: direct download, `latest.dmg` (relative; the Worker serves apps.danielm.cc/ditto/latest.dmg, 1.1.1, 6.8 MB on this date). iPhone: build from source in Xcode. Credit moves to the footer.
+- 2026-12-04 (review pass, Daniel's picks): hero shortened so the window starts at y=490 at 1440x900 (was 600); lede 41em, 2 lines.
+- 2026-12-04: at <=600px the shots stack: iPhone first at 62% width, Mac window below cropped to its first two card columns at 1.98x.
+- 2026-12-04: all six demo cards at every width; under 536px they are one sideways scroll-snap row (78% per card). Text: "These work just like the cards in the app".
+- 2026-12-04: features heading loses the chevron and the count; no keyboard-shortcut chips on the page.
+- 2026-12-04: a blocked clipboard write shows "The browser blocked the copy" instead of "Copied". README gains a Download section (was "ships as source").
 - 2026-12-04: Daniel will review "good means" himself; drafts below stand until he edits them.
 
 ## Status
 - 2026-12-04: built and committed; before/after screenshots at 1440 and 390 in the app-sites notes folder (ditto-site/). Reviewer subagent skipped at Daniel's word (he reviews). Not deployed; waiting on approval.
+- 2026-12-04: independent review (notes: ditto-site/review.md in the app-sites notes folder); items 1, 2, 3, 5 and the fact fixes applied and committed. Headline (item 4) unchanged. Not deployed.

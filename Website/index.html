@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://apps.danielm.cc/ditto/ditto-window.webp">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,7 +34,6 @@
     <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h7"/><rect x="16" y="9" width="6" height="11" rx="1.5"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3.5 3.5v1.5h-11v-1.5L10 9ZM12 14v7"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
-    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
 
   <header class="bar">
@@ -73,7 +72,7 @@
 
     <section class="try" aria-labelledby="try-title">
       <h2 id="try-title">Click a card to copy its text</h2>
-      <p class="sub">These six work like the cards in the app: the chip counts characters, and a click puts the text on your clipboard.</p>
+      <p class="sub">These work just like the cards in the app: the chip counts characters, and a click puts the text on your clipboard.</p>
       <div class="demo-wrap">
       <div class="cards demo">
         <button class="card pink" data-copy="#contentcreator #socialmedia #marketing #digitalmarketing #branding">
@@ -111,16 +110,16 @@
     </section>
 
     <section class="features" aria-labelledby="features-title">
-      <h2 class="group" id="features-title"><svg class="chev"><use href="#i-chevron"/></svg><svg class="sym"><use href="#i-sparkle"/></svg>What it does <span>8</span></h2>
+      <h2 class="group" id="features-title"><svg class="sym"><use href="#i-sparkle"/></svg>What it does</h2>
       <ul class="list">
         <li class="blue"><svg><use href="#i-copy"/></svg><div><b>Click to copy</b><p>Snippets are cards. Click one and its text is on your clipboard.</p></div></li>
-        <li class="orange"><svg><use href="#i-folder"/></svg><div><b>Categories <kbd>⌘⇧N</kbd></b><p>Give each category its own color and icon, group by category or date added, and collapse what you don’t need.</p></div></li>
+        <li class="orange"><svg><use href="#i-folder"/></svg><div><b>Categories</b><p>Give each category its own color and icon, group by category or date added, and collapse what you don’t need.</p></div></li>
         <li class="purple"><svg><use href="#i-search"/></svg><div><b>Menu bar search</b><p>Search and copy from anywhere on the Mac. Paste copied text into Ditto to start a new snippet.</p></div></li>
         <li class="red"><svg><use href="#i-flame"/></svg><div><b>Frequent and pinned</b><p>The snippets you copy most rise to the top, and pinned ones stay there.</p></div></li>
         <li class="teal"><svg><use href="#i-share"/></svg><div><b>Share links</b><p>Copy a <code>ditto://</code> link for a snippet or a whole category. Opening one adds it to a library, merging by name and skipping duplicates.</p></div></li>
         <li class="green"><svg><use href="#i-tray"/></svg><div><b>Import and export</b><p>Back up or move your whole library as a JSON file.</p></div></li>
         <li class="indigo"><svg><use href="#i-bolt"/></svg><div><b>Shortcuts and Spotlight</b><p>Copy and create snippets with App Intents, and find them from Spotlight.</p></div></li>
-        <li class="pink"><svg><use href="#i-devices"/></svg><div><b>Mac and iPhone <kbd>⌘+</kbd> <kbd>⌘–</kbd></b><p>SwiftUI and SwiftData, with zoomable cards on the Mac and a category rail on iPhone.</p></div></li>
+        <li class="pink"><svg><use href="#i-devices"/></svg><div><b>Mac and iPhone</b><p>Zoomable cards on the Mac and a category rail on iPhone. Built with SwiftUI and SwiftData.</p></div></li>
       </ul>
     </section>
 
@@ -165,11 +164,12 @@
       const text = card.dataset.copy;
       card.querySelector('.chip').textContent = text.length + ' chars';
       card.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(text); } catch (e) {}
+        let ok = true;
+        try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
         card.querySelector('.copied')?.remove();
         const flood = document.createElement('span');
-        flood.className = 'copied';
-        flood.innerHTML = '<span class="glyph"><i></i><i></i></span>Copied';
+        flood.className = ok ? 'copied' : 'copied failed';
+        flood.innerHTML = ok ? '<span class="glyph"><i></i><i></i></span>Copied' : 'The browser blocked the copy';
         card.append(flood);
         setTimeout(() => flood.classList.add('out'), 900);
         setTimeout(() => flood.remove(), 1150);

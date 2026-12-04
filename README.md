@@ -23,9 +23,11 @@ Ditto keeps the text you paste all the time (hashtags, links, bios, email replie
 - iOS 26 or later
 - Xcode 26 to build
 
-## Build from source
+## Download
 
-Ditto currently ships as source.
+The Mac app is a disk image: [latest.dmg](https://apps.danielm.cc/ditto/latest.dmg). Open it and move Ditto to Applications. The iPhone app ships as source.
+
+## Build from source
 
 The easiest route on a Mac is to double-click **Build Ditto.command** in Finder. It builds an ad-hoc signed Release build (no Apple account needed), installs it to `/Applications`, and launches it.
 
