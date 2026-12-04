@@ -39,6 +39,29 @@ open Ditto.xcodeproj
 
 Pick the `Ditto` scheme for the Mac app or the iOS scheme for iPhone, then choose your own team under *Signing & Capabilities*. The iOS simulator works without a team. To run on a real iPhone, also change the bundle ID (`com.danielmccullum.ditto.ios`) to one of your own.
 
+iCloud sync uses the container `iCloud.com.danielmccullum.ditto`, which only the maker's team can sign for. With your own team, remove the iCloud capability, or point it at your own container in `Ditto/Ditto.entitlements`, `Config/DittoiOS.entitlements` and `CloudSync.containerIdentifier`. Without the iCloud entitlement, Ditto keeps the library on the device.
+
+## Releasing
+
+Mac releases are Developer ID–signed, notarized DMGs that update through Sparkle 2 from `https://apps.danielm.cc/ditto/appcast.xml`.
+
+The releasing Mac needs:
+
+- the Developer ID Application certificate for team 6RTKH54L72, and an Xcode account that can create its provisioning profiles (the app embeds a Developer ID profile for iCloud)
+- a `notarytool` keychain profile named `notary`
+- the Sparkle EdDSA private key in the login keychain, matching `SUPublicEDKey` in `Ditto/Info.plist`
+- `wrangler` signed in to the Cloudflare account that owns the `danielm-apps` R2 bucket
+- DMKit checked out next to this repo
+
+To release:
+
+1. Set `MARKETING_VERSION` (X.Y.Z) for the `Ditto` and `DittoWidgets` targets.
+2. Add a `## X.Y.Z` section to the top of [RELEASE_NOTES.md](RELEASE_NOTES.md). It becomes the notes in the update window.
+3. If the data model changed, deploy the CloudKit schema to Production first: [CloudKit Console](https://icloud.developer.apple.com/dashboard) › iCloud.com.danielmccullum.ditto › Schema › Deploy Schema Changes. Released builds sync in the Production environment.
+4. Commit, then run `scripts/release.sh` from a clean working tree.
+
+`release.sh` raises the build number by 1 and commits it, then archives and exports `Ditto.app` into `dist/` with [scripts/ExportOptions.plist](scripts/ExportOptions.plist). It hands the app to `../DMKit/tools/release-app.sh`, which notarizes and staples `dist/Ditto-X.Y.Z.dmg`, signs it for Sparkle, adds an appcast item with the release notes, and uploads the DMG (also as `ditto/latest.dmg`) and the appcast. Last, `release.sh` tags the build commit `vX.Y.Z`. It never pushes. `PUBLISH=0 scripts/release.sh` builds and notarizes without uploading.
+
 ## Import links
 
 Ditto registers a `ditto://` URL scheme:
