@@ -7,6 +7,8 @@ Inputs:
 - docs/app-store/screenshots/raw/NN-name.png: iPhone 18 Pro simulator captures (1206 x 2622).
 - docs/app-store/screenshots/bg.png: Undertone background, rendered from
   `DMKit/tools/dmg/palette.py 2F6FE0` (Ditto's DMG recipe) at 1320 x 2868.
+- docs/app-store/screenshots/finger.png: a photoreal index finger (generated with ElevenLabs,
+  gpt-image-2.5-sunburst, white background cut out) placed where a slide is held.
 - Apple's iPhone 18 Pro bezel PNG (Apple Design Resources, Bezel-iPhone-18.dmg). Apple's license
   doesn't allow redistributing it, so it stays outside the repo; set BEZEL to its path or keep it at
   ~/Documents/Design Resources/Apple Bezels/iPhone 18 Pro/.
@@ -15,7 +17,7 @@ Writes docs/app-store/screenshots/iphone-6.9/NN-name.png.
 """
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs/app-store/screenshots"
@@ -31,7 +33,7 @@ PHONE_BOTTOM_MARGIN = 90
 
 SLIDES = [
     ("01-library", "Tap a snippet\nto copy it", None),
-    ("02-rail", "Slide the rail to\nswitch categories", (1015, 1745)),  # touch point in screen px (centre of the magnified tile)
+    ("02-rail", "Slide the rail to\nswitch categories", (1126, 1739)),  # fingertip in screen px (Daniel placed it: canvas 1088,1999)
     ("03-search", "Search every snippet's\ntitle and text", None),
     ("04-category", "Give each category\na color and icon", None),
     ("05-sync", "Syncs with Ditto\non your Mac", None),
@@ -48,17 +50,24 @@ def font(size):
     return f
 
 
-def touch_indicator(screen, center):
-    """Apple-style touch: a translucent white circle with a light rim and soft shadow."""
-    r = 66
-    layer = Image.new("RGBA", screen.size, (0, 0, 0, 0))
-    shadow = Image.new("RGBA", screen.size, (0, 0, 0, 0))
-    cx, cy = center
-    ImageDraw.Draw(shadow).ellipse((cx - r, cy - r + 6, cx + r, cy + r + 6), fill=(0, 0, 0, 70))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
-    d = ImageDraw.Draw(layer)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255, 95), outline=(60, 60, 67, 150), width=5)
-    return Image.alpha_composite(Image.alpha_composite(screen, shadow), layer)
+FINGER_TIP = (70, 60)    # contact point (centre of the nail) in finger.png
+FINGER_SCALE = 1.25      # finger.png px per canvas px; ~170 px wide on the canvas
+FINGER_ANGLE = -7        # degrees clockwise, turned around the nail
+
+
+def add_finger(out, tip):
+    """Lays the finger over the finished phone with its nail on `tip` (canvas px) and a soft shadow."""
+    finger = Image.open(SHOTS / "finger.png").convert("RGBA")
+    finger = finger.resize((round(finger.width * FINGER_SCALE), round(finger.height * FINGER_SCALE)), Image.LANCZOS)
+    x = round(tip[0] - FINGER_TIP[0] * FINGER_SCALE)
+    y = round(tip[1] - FINGER_TIP[1] * FINGER_SCALE)
+    layer = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    layer.paste(finger, (x, y), finger)
+    layer = layer.rotate(-FINGER_ANGLE, resample=Image.BICUBIC, center=tip)
+    shadow = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 110), (14, 22), layer.getchannel("A"))
+    out = Image.alpha_composite(out, shadow.filter(ImageFilter.GaussianBlur(20)))
+    return Image.alpha_composite(out, layer)
 
 
 def screen_mask(bezel):
@@ -71,9 +80,6 @@ def screen_mask(bezel):
 def build(name, caption, touch, bg, bezel, mask):
     screen = Image.open(SHOTS / "raw" / f"{name}.png").convert("RGBA")
     assert screen.size == (1206, 2622), f"{name}: expected 1206x2622, got {screen.size}"
-    if touch:
-        screen = touch_indicator(screen, touch)
-
     phone = Image.new("RGBA", bezel.size, (0, 0, 0, 0))
     phone.paste(screen, SCREEN_ORIGIN)
     phone.putalpha(Image.composite(phone.getchannel("A"), Image.new("L", bezel.size, 0), mask.point(lambda a: 255 if a else 0)))
@@ -89,6 +95,8 @@ def build(name, caption, touch, bg, bezel, mask):
     shadow.paste((0, 0, 0, 90), (px, PHONE_TOP + 24), phone.getchannel("A"))
     out = Image.alpha_composite(out, shadow.filter(ImageFilter.GaussianBlur(40)))
     out.alpha_composite(phone, (px, PHONE_TOP))
+    if touch:
+        out = add_finger(out, (px + (SCREEN_ORIGIN[0] + touch[0]) * scale, PHONE_TOP + (SCREEN_ORIGIN[1] + touch[1]) * scale))
 
     d = ImageDraw.Draw(out)
     f = font(CAPTION_SIZE)

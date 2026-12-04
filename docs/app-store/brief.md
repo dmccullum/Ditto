@@ -5,7 +5,7 @@ People browsing the App Store for a snippet or clipboard app see what Ditto does
 
 ## Deliverables and destination
 - 6 PNGs at 1320 × 2868 (6.9-inch iPhone slot, portrait), uploaded in App Store Connect › Ditto › iOS App 1.0 › Previews and Screenshots.
-- Files: `docs/app-store/screenshots/iphone-6.9/01-…png` to `05-…png`, plus the script that builds them.
+- Files: `docs/app-store/screenshots/iphone-6.9/01-…png` to `06-…png`, plus the script that builds them.
 
 ## Facts
 - Each image: a simulator screenshot (iPhone 18 Pro, 1206 × 2622, iOS 27, demo library) inside Apple's iPhone 18 Pro bezel from Apple Design Resources (`Bezel-iPhone-18.dmg`), a one-line caption, and an Undertone background.
@@ -34,7 +34,10 @@ People browsing the App Store for a snippet or clipboard app see what Ditto does
 
 - 2026-12-04: Simulator iPhone 18 Pro (1206 × 2622), same screen as the iPhone 18 Pro bezel; phone + caption scaled into 1320 × 2868.
 - 2026-12-04: Bezel PNGs stay outside the repo at ~/Documents/Design Resources/Apple Bezels/ (Apple's license forbids redistributing them standalone).
-- 2026-12-04: Rail shot shows a held drag (magnified tile overhanging the rail) with an Apple-style translucent touch circle at the finger (Daniel).
+- 2026-12-04: Rail shot shows a held drag (magnified tile overhanging the rail) (Daniel).
+- 2026-12-04: The touch circle became a photoreal finger (`finger.png`, generated with ElevenLabs gpt-image-2.5-sunburst, background cut out), laid over the bezel. Daniel placed it: nail at canvas (1088, 1999), size 1.25, angle −7°, no fade.
+- 2026-12-04: Screen 6 shows Ditto's icon in the Dock (Daniel).
 
 ## Status
+- 2026-12-04: Finger on 02 and Ditto in the Dock on 06 done; second reviewer pass next.
 - 2026-12-04: 6 images built with scripts/app-store-screenshots.py; reviewer pass done, fixes applied (touch circle on the tile, search term with visible matches, copy checkmark). Good-means lines still draft.
