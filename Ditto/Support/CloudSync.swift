@@ -64,7 +64,7 @@ final class CloudSync {
     @ObservationIgnored private var container: ModelContainer?
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private var pendingMerge: Task<Void, Never>?
-    @ObservationIgnored private var seedTask: Task<Void, Never>?
+    @ObservationIgnored private var awaitingFirstImport = false
 
     nonisolated static let log = Logger(subsystem: "com.danielmccullum.ditto", category: "CloudSync")
 
@@ -143,14 +143,11 @@ final class CloudSync {
                 seedIfFirstRun(context)
                 scheduleMerge()
             } else if status == .on {
-                // A new device: give iCloud a chance to bring the library
-                // down before deciding it's empty. The first import ends
-                // the wait early; see handle(type:…).
-                seedTask = Task {
-                    try? await Task.sleep(for: .seconds(30))
-                    guard !Task.isCancelled else { return }
-                    CloudSync.shared.seedIfFirstRun(container.mainContext)
-                }
+                // A new device: wait for the first successful import before
+                // deciding the library is empty, so the starter samples
+                // never upload into an existing library. handle(type:…)
+                // seeds then; while iCloud fails, the library stays empty.
+                awaitingFirstImport = true
             } else {
                 seedIfFirstRun(context)
             }
@@ -167,10 +164,9 @@ final class CloudSync {
             Self.log.error("iCloud \(type == .import ? "import" : type == .export ? "export" : "setup", privacy: .public) failed: \(error, privacy: .public)")
         }
         guard type == .import, succeeded else { return }
-        if let seedTask {
-            seedTask.cancel()
-            self.seedTask = nil
-            if let container { seedIfFirstRun(container.mainContext) }
+        if awaitingFirstImport, let container {
+            awaitingFirstImport = false
+            seedIfFirstRun(container.mainContext)
         }
         scheduleMerge()
     }
