@@ -160,7 +160,12 @@ private struct RailControl: View {
             }
         }
         .padding(.vertical, padding)
-        .glassEffect(.regular, in: .capsule)
+        // Glass behind the icons, not around them: content inside a glass
+        // effect is clipped to its shape, and a magnified icon overhangs the
+        // rail the way a Dock icon overhangs the Dock.
+        .background {
+            Capsule().fill(.clear).glassEffect(.regular, in: .capsule)
+        }
         .overlay(alignment: side == .right ? .topTrailing : .topLeading) {
             if let hoverIndex, touchY != nil {
                 // Ride alongside the highlighted icon where it's actually drawn
