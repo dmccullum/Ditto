@@ -1,0 +1,40 @@
+# Ditto for iPhone — App Store screenshots
+
+## Goal and audience
+People browsing the App Store for a snippet or clipboard app see what Ditto does from the screenshots alone, before reading the description.
+
+## Deliverables and destination
+- 6 PNGs at 1320 × 2868 (6.9-inch iPhone slot, portrait), uploaded in App Store Connect › Ditto › iOS App 1.0 › Previews and Screenshots.
+- Files: `docs/app-store/screenshots/iphone-6.9/01-…png` to `05-…png`, plus the script that builds them.
+
+## Facts
+- Each image: a simulator screenshot (iPhone 18 Pro, 1206 × 2622, iOS 27, demo library) inside Apple's iPhone 18 Pro bezel from Apple Design Resources (`Bezel-iPhone-18.dmg`), a one-line caption, and an Undertone background.
+- Background: Undertone Organic gradient with grain, rendered with `~/.claude/skills/undertone-backgrounds/scripts/render.js` from a recipe made by `DMKit/tools/dmg/palette.py 2F6FE0` (Ditto's accent, as in its DMG).
+- Captions name one concrete behavior; no taglines or adjectives (Daniel's writing rules).
+- Apple's bezel guidelines apply to marketing use of product bezels.
+- iPhone only for 1.0 (decided 2026-12-04).
+
+## Match
+- Ditto's DMG background (same recipe from `palette.py 2F6FE0`).
+- The family's other DMG art: one accent hue, Organic gradient, grain.
+
+## Good means (draft, 2026-12-04 — for Daniel to correct)
+1. Each caption is readable at App Store search-result size and names one thing Ditto does.
+2. The phone screen shows real-looking snippets, sharp: captured at the simulator's native pixels and only scaled down, never up.
+3. All 6 images read as one set: same background recipe, same phone size and position, same caption style.
+4. The blue background is recognizably the same as Ditto's DMG.
+5. Nothing on the screen is cut off by the bezel's rounded corners or Dynamic Island.
+
+## Decisions
+- 2026-12-04: Screenshots go in an iPhone 18 Pro frame with a caption on an Undertone background (Daniel, via App distribution session).
+- 2026-12-04: iPhone only; paid; categories Productivity + Utilities.
+
+- 2026-12-04: Price $2.99 (US). Download Bezel-iPhone-18.dmg approved.
+- 2026-12-04: 6 screens: 1 Library "Tap a snippet to copy it" · 2 Rail open "Slide the rail to switch categories" · 3 Search "Search every snippet's title and text" · 4 Edit snippet "Give each category a color and icon" · 5 Settings iCloud "Syncs with Ditto on your Mac" · 6 Home Screen widgets "Copy from Home Screen widgets".
+
+- 2026-12-04: Simulator iPhone 18 Pro (1206 × 2622), same screen as the iPhone 18 Pro bezel; phone + caption scaled into 1320 × 2868.
+- 2026-12-04: Bezel PNGs stay outside the repo at ~/Documents/Design Resources/Apple Bezels/ (Apple's license forbids redistributing them standalone).
+- 2026-12-04: Rail shot shows a held drag (magnified tile overhanging the rail) with an Apple-style translucent touch circle at the finger (Daniel).
+
+## Status
+- 2026-12-04: 6 images built with scripts/app-store-screenshots.py; reviewer pass done, fixes applied (touch circle on the tile, search term with visible matches, copy checkmark). Good-means lines still draft.
