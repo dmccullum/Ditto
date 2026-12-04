@@ -13,17 +13,20 @@ Inputs:
   doesn't allow redistributing it, so it stays outside the repo; set BEZEL to its path or keep it at
   ~/Documents/Design Resources/Apple Bezels/iPhone 18 Pro/.
 
-Writes docs/app-store/screenshots/iphone-6.9/NN-name.png.
+Writes docs/app-store/screenshots/iphone-6.9/NN-name.png (1320 x 2868) and iphone-6.3/NN-name.png (1206 x 2622).
 """
 import os
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs/app-store/screenshots"
 BEZEL = Path(os.environ.get("BEZEL", Path.home() / "Documents/Design Resources/Apple Bezels/iPhone 18 Pro/iPhone 18 Pro - Black - Portrait.png"))
 
 CANVAS = (1320, 2868)
+# App Store Connect slots: 6.9-inch, and "Dynamic Island (medium display)", which takes only
+# 1206 x 2622 or 1179 x 2556. The second is the first scaled down by 0.914.
+OUTPUTS = [("iphone-6.9", CANVAS), ("iphone-6.3", (1206, 2622))]
 SCREEN_ORIGIN = (72, 69)          # top-left of the screen opening in the bezel PNG
 CAPTION_TOP = 150
 CAPTION_SIZE = 96
@@ -104,10 +107,11 @@ def build(name, caption, touch, bg, bezel, mask):
         w = d.textlength(line, font=f)
         d.text(((CANVAS[0] - w) / 2, CAPTION_TOP + i * CAPTION_LEADING), line, font=f, fill="white")
 
-    dest = SHOTS / "iphone-6.9" / f"{name}.png"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    out.convert("RGB").save(dest)
-    print(dest)
+    for folder, size in OUTPUTS:
+        dest = SHOTS / folder / f"{name}.png"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        (out if size == CANVAS else out.resize(size, Image.LANCZOS)).convert("RGB").save(dest)
+        print(dest)
 
 
 def main():
