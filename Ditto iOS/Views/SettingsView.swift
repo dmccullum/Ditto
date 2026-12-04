@@ -59,6 +59,16 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    LabeledContent {
+                        Text(CloudSync.shared.summary)
+                    } label: {
+                        Label("iCloud Sync", systemImage: "icloud")
+                    }
+                } footer: {
+                    Text(CloudSync.shared.detail)
+                }
+
                 if UIDevice.current.userInterfaceIdiom == .phone {
                     Section("Layout") {
                         Picker(selection: $settings.railSide) {

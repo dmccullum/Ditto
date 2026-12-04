@@ -12,8 +12,9 @@ final class Category {
     /// nil) so existing rows migrate cleanly; backfilled at launch by DittoStore.
     var uuid: UUID? = nil
 
+    /// Optional because CloudKit requires every relationship to be.
     @Relationship(deleteRule: .cascade, inverse: \Snippet.category)
-    var snippets: [Snippet] = []
+    var snippets: [Snippet]? = []
 
     init(
         name: String,

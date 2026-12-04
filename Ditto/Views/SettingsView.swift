@@ -26,6 +26,16 @@ struct SettingsView: View {
                 LabeledContent("Copies", value: totalCopies.formatted())
             }
 
+            Section {
+                LabeledContent("iCloud Sync", value: CloudSync.shared.summary)
+            } header: {
+                Text("iCloud")
+            } footer: {
+                Text(CloudSync.shared.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("General") {
                 Toggle("Open at Login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in

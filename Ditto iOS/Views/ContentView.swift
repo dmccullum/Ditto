@@ -429,7 +429,7 @@ private struct CategoryMenuItems: View {
         Button { actions.duplicate(category) } label: {
             Label("Duplicate", systemImage: "plus.square.on.square")
         }
-        if let link = dittoImportLink(snippets: category.snippets, categories: [category]) {
+        if let link = dittoImportLink(snippets: category.snippets ?? [], categories: [category]) {
             ShareLink(item: link) {
                 Label("Share Link", systemImage: "square.and.arrow.up")
             }
@@ -451,7 +451,7 @@ extension View {
     /// and says exactly how much is about to go.
     func confirmDeletion(of category: Binding<Category?>,
                          perform: @escaping (Category) -> Void) -> some View {
-        let count = category.wrappedValue?.snippets.count ?? 0
+        let count = category.wrappedValue?.snippets?.count ?? 0
         return confirmationDialog(
             "Delete “\(category.wrappedValue?.name ?? "")”?",
             isPresented: Binding(get: { category.wrappedValue != nil },

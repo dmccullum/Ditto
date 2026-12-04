@@ -295,7 +295,7 @@ private typealias Category = Ditto.Category
             try context.save()
             let categories = try context.fetch(FetchDescriptor<Category>())
             #expect(categories.map(\.name) == ["Hashtags"])
-            #expect(categories.first?.snippets.map(\.title) == ["Daily"])
+            #expect(categories.first?.snippets?.map(\.title) == ["Daily"])
             #expect(try context.fetchCount(FetchDescriptor<Snippet>()) == 3)
         }
     }

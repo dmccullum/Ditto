@@ -161,7 +161,7 @@ private struct LibrarySnapshot {
             colorName = category.colorName
             sortIndex = category.sortIndex
             createdAt = category.createdAt
-            snippets = category.snippets.map { SavedSnippet($0) }
+            snippets = (category.snippets ?? []).map { SavedSnippet($0) }
         }
 
         func make() -> Category {

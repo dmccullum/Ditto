@@ -80,7 +80,7 @@ struct ManageCategoriesView: View {
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.gradient))
             Text(category.name)
             Spacer()
-            Text("\(category.snippets.count)")
+            Text("\(category.snippets?.count ?? 0)")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             Image(systemName: "chevron.right")

@@ -1018,7 +1018,7 @@ struct ContentView: View {
             modelContext.insert(copy)
 
             var nextSnippetIndex = (allSnippets.map(\.sortIndex).max() ?? -1) + 1
-            for snippet in category.snippets.sorted(by: { $0.sortIndex < $1.sortIndex }) {
+            for snippet in (category.snippets ?? []).sorted(by: { $0.sortIndex < $1.sortIndex }) {
                 let snippetCopy = Snippet(title: snippet.title, content: snippet.content,
                                           sortIndex: nextSnippetIndex, isPinned: snippet.isPinned,
                                           category: copy)
@@ -1122,7 +1122,7 @@ struct ContentView: View {
 
     /// Export a single category (with its snippets) to a JSON file.
     private func exportCategory(_ category: Category) {
-        export(snippets: category.snippets, categories: [category],
+        export(snippets: category.snippets ?? [], categories: [category],
                filename: "Ditto - \(category.name)")
     }
 
@@ -1142,7 +1142,7 @@ struct ContentView: View {
     /// Copy a self-contained `ditto://import` link for this category and its
     /// snippets to the clipboard — paste it anywhere (email, intranet) to share.
     private func copyShareLink(for category: Category) {
-        guard let link = dittoImportLink(snippets: category.snippets, categories: [category]) else {
+        guard let link = dittoImportLink(snippets: category.snippets ?? [], categories: [category]) else {
             showAlert("Couldn’t Create Share Link", message: "This category couldn’t be encoded.")
             return
         }
@@ -1734,7 +1734,7 @@ extension View {
     /// and says exactly how much is about to go.
     func confirmDeletion(of category: Binding<Category?>,
                          perform: @escaping (Category) -> Void) -> some View {
-        let count = category.wrappedValue?.snippets.count ?? 0
+        let count = category.wrappedValue?.snippets?.count ?? 0
         return confirmationDialog(
             "Delete “\(category.wrappedValue?.name ?? "")”?",
             isPresented: Binding(get: { category.wrappedValue != nil },

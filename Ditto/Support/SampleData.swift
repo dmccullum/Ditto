@@ -10,11 +10,10 @@ import SwiftData
 import Foundation
 
 enum SampleData {
-    /// Inserts starter content only if the store is completely empty.
-    static func seedIfNeeded(_ context: ModelContext) {
-        let existing = (try? context.fetchCount(FetchDescriptor<Category>())) ?? 0
-        guard existing == 0 else { return }
-
+    /// Inserts the starter library. CloudSync decides when: once per
+    /// device, into an empty library, after iCloud has had a chance to
+    /// bring an existing library down.
+    static func seed(_ context: ModelContext) {
         let hashtags = Category(name: "Hashtags", symbolName: "number", colorName: "pink", sortIndex: 0)
         let links = Category(name: "Links", symbolName: "link", colorName: "blue", sortIndex: 1)
         let bios = Category(name: "Bios & Blurbs", symbolName: "text.quote", colorName: "purple", sortIndex: 2)
