@@ -60,13 +60,21 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent {
-                        Text(CloudSync.shared.summary)
-                    } label: {
-                        Label("iCloud Sync", systemImage: "icloud")
+                    @Bindable var cloudSync = CloudSync.shared
+                    Toggle(isOn: $cloudSync.isEnabled) {
+                        Label("Sync with iCloud", systemImage: "icloud")
+                    }
+                    if cloudSync.isEnabled && !cloudSync.needsRelaunch {
+                        LabeledContent("Status", value: cloudSync.summary)
                     }
                 } footer: {
-                    Text(CloudSync.shared.detail)
+                    if CloudSync.shared.needsRelaunch {
+                        Text(CloudSync.shared.isEnabled
+                             ? "iCloud sync turns on the next time Ditto opens."
+                             : "iCloud sync turns off the next time Ditto opens. Your library in iCloud is kept.")
+                    } else {
+                        Text(CloudSync.shared.detail)
+                    }
                 }
 
                 if UIDevice.current.userInterfaceIdiom == .phone {

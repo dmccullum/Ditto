@@ -17,6 +17,16 @@ struct SettingsView: View {
 
     private var totalCopies: Int { snippets.reduce(0) { $0 + $1.copyCount } }
 
+    /// Open a fresh copy of Ditto, then quit this one, so the store reopens
+    /// with the new iCloud setting.
+    private func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
+            Task { @MainActor in NSApp.terminate(nil) }
+        }
+    }
+
     var body: some View {
         @Bindable var settings = settings
         Form {
@@ -27,7 +37,15 @@ struct SettingsView: View {
             }
 
             Section {
-                LabeledContent("iCloud Sync", value: CloudSync.shared.summary)
+                @Bindable var cloudSync = CloudSync.shared
+                Toggle("Sync with iCloud", isOn: $cloudSync.isEnabled)
+                if cloudSync.needsRelaunch {
+                    LabeledContent(cloudSync.isEnabled ? "Turns on when Ditto relaunches." : "Turns off when Ditto relaunches.") {
+                        Button("Relaunch Now") { relaunch() }
+                    }
+                } else if cloudSync.isEnabled {
+                    LabeledContent("Status", value: cloudSync.summary)
+                }
             } header: {
                 Text("iCloud")
             } footer: {

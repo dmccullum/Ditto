@@ -25,6 +25,8 @@ final class CloudSync {
     static let containerIdentifier = "iCloud.com.danielmccullum.ditto"
 
     enum Status: Equatable {
+        /// Switched off in Settings; the library stays on this device.
+        case turnedOff
         /// Waiting for the iCloud account check.
         case checking
         /// Signed in; changes sync.
@@ -38,6 +40,21 @@ final class CloudSync {
     }
 
     private(set) var status: Status = .checking
+
+    /// The Settings switch, on by default. The store reads it when it opens,
+    /// so a change takes effect at the next launch; until then
+    /// `needsRelaunch` is true.
+    var isEnabled: Bool = CloudSync.enabledSetting {
+        didSet { UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey) }
+    }
+    /// The switch's value when the store opened.
+    @ObservationIgnored let enabledAtLaunch = CloudSync.enabledSetting
+    var needsRelaunch: Bool { isEnabled != enabledAtLaunch }
+
+    private static let enabledKey = "iCloudSyncEnabled"
+    static var enabledSetting: Bool {
+        UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
+    }
     /// End of the most recent successful import or export.
     private(set) var lastSynced: Date?
     /// Why the most recent import, export or setup failed; cleared by the
@@ -84,6 +101,13 @@ final class CloudSync {
     }
 
     // MARK: After the store opens
+
+    /// Sync is switched off: the store opened without CloudKit on purpose.
+    func startDisabled(_ container: ModelContainer) {
+        self.container = container
+        status = .turnedOff
+        seedIfFirstRun(container.mainContext)
+    }
 
     /// The store opened without CloudKit. Seeds right away, as before.
     func startLocal(_ container: ModelContainer, reason: String) {
@@ -153,6 +177,7 @@ final class CloudSync {
 
     func refreshAccountStatus() async {
         if case .failed = status { return }
+        if status == .turnedOff { return }
         do {
             switch try await CKContainer(identifier: Self.containerIdentifier).accountStatus() {
             case .available: status = .on
@@ -271,6 +296,7 @@ final class CloudSync {
 
     var summary: String {
         switch status {
+        case .turnedOff: "Off"
         case .checking: "Checking…"
         case .on: lastError == nil ? "On" : "Not Syncing"
         case .noAccount: "Off"
@@ -281,6 +307,8 @@ final class CloudSync {
 
     var detail: String {
         switch status {
+        case .turnedOff:
+            return "Snippets stay on this device. Your library in iCloud is kept, and syncs again when you turn this back on."
         case .checking:
             return "Checking your iCloud account."
         case .on:

@@ -14,7 +14,8 @@ import Foundation
 enum DittoStore {
     /// Opens the App Group store with CloudKit mirroring into
     /// iCloud.com.danielmccullum.ditto; falls back to the same store without
-    /// CloudKit when the build lacks the iCloud entitlement.
+    /// CloudKit when sync is switched off in Settings or the build lacks the
+    /// iCloud entitlement.
     static let container: ModelContainer = {
         let schema = Schema([Snippet.self, Category.self])
         #if DEBUG
@@ -22,7 +23,8 @@ enum DittoStore {
         #endif
         // The store lives in the App Group container so widgets can read it.
         SharedStore.migrateLegacyStoreIfNeeded()
-        CloudSync.backUpBeforeFirstSyncIfNeeded()
+        let syncEnabled = CloudSync.enabledSetting
+        if syncEnabled { CloudSync.backUpBeforeFirstSyncIfNeeded() }
         let cloudConfig = ModelConfiguration(
             url: SharedStore.storeURL,
             cloudKitDatabase: .private(CloudSync.containerIdentifier)
@@ -31,9 +33,10 @@ enum DittoStore {
         let container: ModelContainer
         var cloudError: (any Error)?
         do {
+            guard syncEnabled else { throw CocoaError(.featureUnsupported) }
             container = try ModelContainer(for: schema, configurations: cloudConfig)
         } catch {
-            cloudError = error
+            if syncEnabled { cloudError = error }
             do {
                 container = try ModelContainer(for: schema, configurations: localConfig)
             } catch {
@@ -45,7 +48,9 @@ enum DittoStore {
             }
         }
         backfillUUIDs(container.mainContext)
-        if let cloudError {
+        if !syncEnabled {
+            CloudSync.shared.startDisabled(container)
+        } else if let cloudError {
             CloudSync.shared.startLocal(container, reason: cloudError.localizedDescription)
         } else {
             CloudSync.shared.start(container)
