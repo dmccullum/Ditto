@@ -31,6 +31,8 @@ struct ContentView: View {
     @State private var isShowingSettings = false
     @State private var isManagingCategories = false
     @State private var banner: Banner?
+    /// iPhone: room for the title, left of the … button (screen width minus margins and button).
+    @State private var titleWidth: CGFloat = 260
 
     var body: some View {
         Group {
@@ -95,13 +97,14 @@ struct ContentView: View {
         }
     }
 
-    /// iPhone: one screen — a wordmark up top, the snippets, and the category
-    /// rail down the thumb side.
+    /// iPhone: one screen — the selected category as the title beside the … menu, the
+    /// snippets, and the category rail down the thumb side.
     private var compactLibrary: some View {
         library
-            .navigationTitle("Ditto")
+            .navigationTitle(selectionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = max(120, $0 - 104) }
             .overlay {
                 // Floats over the cards, stacked on the New Snippet button.
                 if !isSearchPresented {
@@ -113,26 +116,19 @@ struct ContentView: View {
             .animation(.snappy, value: isSearchPresented)
             .animation(.snappy, value: settings.railSide)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { wordmark }
-                    .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(selectionTitle)
+                        .font(.title.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: titleWidth, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                        .contentTransition(.opacity)
+                        .animation(.snappy, value: selectionTitle)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .primaryAction) { moreMenu }
             }
-    }
-
-    private var wordmark: some View {
-        HStack(spacing: 8) {
-            DittoGlyph()
-                .foregroundStyle(LinearGradient(
-                    colors: [Color(red: 0.00, green: 0.38, blue: 1.00),
-                             Color(red: 0.29, green: 0.77, blue: 0.77)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 26, height: 26)
-            Text("Ditto")
-                .font(.system(.title2, design: .rounded, weight: .bold))
-        }
-        .fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 
     private var moreMenu: some View {
