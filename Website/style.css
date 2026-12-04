@@ -7,12 +7,15 @@
   --line: rgba(255, 255, 255, .08);
   --text: #f2f3f7;
   --muted: #9aa1b4;
-  --faint: #6c7387;
+  --faint: #858ca0;
   --page-x: clamp(16px, 6vw, 96px);
   --max: 1240px;
 
   --pink: #ff375f;
   --blue: #0a84ff;
+  /* Filled buttons: a darker system blue so white labels reach 4.5:1 (5.1:1; #0a84ff is 3.6:1). */
+  --button: #0b6bd6;
+  --button-hover: #0a5fc0;
   --teal: #40c8e0;
   --orange: #ff9f0a;
   --purple: #bf5af2;
@@ -47,8 +50,8 @@ code { font: 500 .9em ui-monospace, "SF Mono", Menlo, monospace; background: rgb
 .glass { padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); font-size: 15px; font-weight: 500; color: var(--muted); transition: color .15s, background .15s; }
 .glass:hover { color: var(--text); background: rgba(255, 255, 255, .1); }
 .links { display: flex; gap: 8px; }
-.glass.solid { display: inline-flex; align-items: center; gap: 6px; color: #fff; background: var(--blue); border-color: transparent; }
-.glass.solid:hover { background: #2a95ff; }
+.glass.solid { display: inline-flex; align-items: center; gap: 6px; color: #fff; background: var(--button); border-color: transparent; }
+.glass.solid:hover { background: var(--button-hover); }
 .glass svg { width: 15px; height: 15px; }
 
 /* Hero */
@@ -61,10 +64,10 @@ code { font: 500 .9em ui-monospace, "SF Mono", Menlo, monospace; background: rgb
 .text-link { font-weight: 600; color: var(--text); border-bottom: 1px solid rgba(255, 255, 255, .3); transition: border-color .15s; }
 .text-link:hover { border-color: var(--text); }
 
-.button { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 8px 24px rgba(10, 132, 255, .35); transition: filter .15s, transform .15s; }
+.button { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; background: var(--button); color: #fff; font-weight: 600; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); transition: background .15s, transform .15s; }
 .button svg { width: 18px; height: 18px; stroke-width: 2.2; }
-.button:hover { filter: brightness(1.12); transform: translateY(-1px); }
-.button:active { transform: translateY(0); filter: brightness(.95); }
+.button:hover { background: var(--button-hover); transform: translateY(-1px); }
+.button:active { transform: translateY(0); }
 .button.ghost { background: rgba(255, 255, 255, .07); box-shadow: none; border: 1px solid rgba(255, 255, 255, .12); }
 
 .try { max-width: var(--max); margin: 0 auto; padding: clamp(96px, 11vw, 160px) var(--page-x) 0; }
@@ -110,7 +113,7 @@ code { font: 500 .9em ui-monospace, "SF Mono", Menlo, monospace; background: rgb
   .demo .card:nth-child(n+5) { display: flex; }
 }
 .demo .card { min-height: 168px; cursor: pointer; }
-.demo .card:hover, .demo .card:focus-visible { outline: none; border-color: color-mix(in srgb, var(--a) 55%, transparent); box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 25%, transparent); transform: translateY(-2px); }
+.demo .card:hover, .demo .card:focus-visible { outline: none; border-color: color-mix(in srgb, var(--a) 55%, transparent); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); transform: translateY(-2px); }
 .card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
 .card .foot .chip { margin-top: 0; }
 .card .hint { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--a); opacity: 0; transition: opacity .2s; }
