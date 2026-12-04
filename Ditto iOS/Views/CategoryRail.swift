@@ -132,7 +132,9 @@ private struct RailControl: View {
             .foregroundStyle(isOpen ? AnyShapeStyle(.primary) : AnyShapeStyle(tint))
             .contentTransition(.symbolEffect(.replace))
             .frame(width: button, height: button)
-            .glassEffect(.regular.interactive(), in: .circle)
+            // No interactive swell once open: the finger stays down to scrub,
+            // and a pressed button would grow into the rail above it.
+            .glassEffect(isOpen ? .regular : .regular.interactive(), in: .circle)
             .contentShape(.circle)
             .accessibilityElement()
             .accessibilityLabel("Category Switcher")
@@ -164,8 +166,7 @@ private struct RailControl: View {
                 // Ride alongside the highlighted icon where it's actually drawn
                 // (row center plus the Dock spread), not the raw finger. The
                 // zero-height frame centers the card on that line.
-                let center = rowCenter(index: hoverIndex, layout: layout)
-                let iconY = center + spread(center: center, pitch: layout.pitch)
+                let iconY = drawnCenter(index: hoverIndex, layout: layout)
                 NameCard(item: items[hoverIndex])
                     .frame(height: 0)
                     .offset(x: side == .right ? -(button + 30) : button + 30,
@@ -189,7 +190,7 @@ private struct RailControl: View {
         // magnifier is over); the rest are dots holding their slot.
         let stride = max(1, Int((iconPitch / layout.pitch).rounded(.up)))
         let showsIcon = !compressed || isActive || swell > 1.25 || index % stride == 0
-        let tile = min(28, max(layout.pitch, iconPitch) - 4)
+        let tile = tileSize(layout)
 
         return ZStack {
             if showsIcon {
@@ -209,8 +210,22 @@ private struct RailControl: View {
         .scaleEffect(swell)
         // Swell toward the content and push neighbors apart, Dock-style.
         .offset(x: (side == .right ? -1 : 1) * (swell - 1) * 22,
-                y: spread(center: center, pitch: layout.pitch))
+                y: drawnCenter(index: index, layout: layout) - center)
         .opacity(touching && !isActive ? 0.85 : 1)
+    }
+
+    private func tileSize(_ layout: Layout) -> CGFloat {
+        min(28, max(layout.pitch, iconPitch) - 4)
+    }
+
+    /// Where an icon is drawn: its row center pushed by the Dock spread,
+    /// kept inside the capsule so a swollen icon at either end never
+    /// pokes out of the rail.
+    private func drawnCenter(index: Int, layout: Layout) -> CGFloat {
+        let center = rowCenter(index: index, layout: layout)
+        let half = tileSize(layout) * magnification(center: center, pitch: layout.pitch) / 2
+        let y = center + spread(center: center, pitch: layout.pitch)
+        return min(max(y, half + 4), layout.railHeight - half - 4)
     }
 
     /// Resting center of an item's row, measured from the top of the rail.
