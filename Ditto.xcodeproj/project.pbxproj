@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DDDD00010000000000000001 /* DMKit in Frameworks */ = {isa = PBXBuildFile; productRef = DDDD00030000000000000003 /* DMKit */; };
+		B79E2AB6BD62AEA5A4C54A81 /* DMUpdates in Frameworks */ = {isa = PBXBuildFile; productRef = BE9C16C1896ABD460AA53D9D /* DMUpdates */; };
 		BBBB00310000000000000031 /* DittoWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BBBB00010000000000000001 /* DittoWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BBBB00410000000000000041 /* DittoiOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BBBB00020000000000000002 /* DittoiOSWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -156,6 +157,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DDDD00010000000000000001 /* DMKit in Frameworks */,
+				B79E2AB6BD62AEA5A4C54A81 /* DMUpdates in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +264,7 @@
 			name = Ditto;
 			packageProductDependencies = (
 				DDDD00030000000000000003 /* DMKit */,
+				BE9C16C1896ABD460AA53D9D /* DMUpdates */,
 			);
 			productName = "QuickCopy 2";
 			productReference = CEE2CDAF2FC86C9100AF51F7 /* Ditto.app */;
@@ -740,7 +743,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.danielmccullum.ditto;
 				PRODUCT_MODULE_NAME = Ditto;
 				PRODUCT_NAME = Ditto;
@@ -776,7 +779,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.danielmccullum.ditto;
 				PRODUCT_MODULE_NAME = Ditto;
 				PRODUCT_NAME = Ditto;
@@ -893,7 +896,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.danielmccullum.ditto.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -926,7 +929,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.danielmccullum.ditto.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1082,7 +1085,7 @@
 			repositoryURL = "https://github.com/dmccullum/DMKit.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
+				minimumVersion = 1.1.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1092,6 +1095,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DDDD00020000000000000002 /* XCRemoteSwiftPackageReference "DMKit" */;
 			productName = DMKit;
+		};
+		BE9C16C1896ABD460AA53D9D /* DMUpdates */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DDDD00020000000000000002 /* XCRemoteSwiftPackageReference "DMKit" */;
+			productName = DMUpdates;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

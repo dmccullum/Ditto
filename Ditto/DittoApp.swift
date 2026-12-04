@@ -10,6 +10,7 @@ import SwiftData
 import AppKit
 import AppIntents
 import DMKit
+import DMUpdates
 
 /// Lets the app-level menu commands (⌘N etc.) ask the main window to act.
 @Observable
@@ -286,6 +287,7 @@ struct DittoCommands: Commands {
 
         // App › About Ditto opens the AboutScene window.
         AboutCommands()
+        UpdateCommands()
 
         // The family Help menu. Ditto Help and Keyboard Shortcuts open the
         // in-app guide; Report an Issue… opens GitHub.
