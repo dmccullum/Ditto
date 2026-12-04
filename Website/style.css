@@ -30,7 +30,10 @@ html { background: var(--bg); scroll-behavior: smooth; color-scheme: dark; }
 html, body { overflow-x: clip; max-width: 100%; }
 body {
   margin: 0; color: var(--text);
-  background: radial-gradient(70rem 44rem at 60% 34rem, rgba(10, 132, 255, .12), transparent 65%), var(--bg);
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(10, 132, 255, .16), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 20%, rgba(255, 55, 95, .10), transparent 60%),
+    var(--bg);
   font: 400 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -56,14 +59,14 @@ code { font: 500 .9em ui-monospace, "SF Mono", Menlo, monospace; background: rgb
 /* Hero */
 .hero { max-width: var(--max); margin: 0 auto; padding: clamp(48px, 6vw, 80px) var(--page-x) clamp(40px, 4vw, 56px); }
 .hero h1 { max-width: 13em; margin-bottom: 22px; font-size: clamp(40px, 6vw, 76px); font-weight: 750; line-height: 1.03; letter-spacing: -.03em; text-wrap: balance; }
-.hero h1 span { color: var(--blue); }
+.hero h1 span { background: linear-gradient(90deg, #0a84ff, #4ac4c4); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lede { max-width: 33em; color: var(--muted); font-size: clamp(17px, 1.6vw, 21px); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
 .note { margin: 16px 0 0; font-size: 14px; color: var(--faint); }
 .text-link { font-weight: 600; color: var(--text); border-bottom: 1px solid rgba(255, 255, 255, .3); transition: border-color .15s; }
 .text-link:hover { border-color: var(--text); }
 
-.button { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; background: var(--button); color: #fff; font-weight: 600; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); transition: background .15s, transform .15s; }
+.button { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; background: var(--button); color: #fff; font-weight: 600; box-shadow: 0 8px 24px rgba(10, 132, 255, .35); transition: background .15s, transform .15s; }
 .button svg { width: 18px; height: 18px; stroke-width: 2.2; }
 .button:hover { background: var(--button-hover); transform: translateY(-1px); }
 .button:active { transform: translateY(0); }
@@ -112,7 +115,7 @@ code { font: 500 .9em ui-monospace, "SF Mono", Menlo, monospace; background: rgb
   .demo .card:nth-child(n+5) { display: flex; }
 }
 .demo .card { min-height: 168px; cursor: pointer; }
-.demo .card:hover, .demo .card:focus-visible { outline: none; border-color: color-mix(in srgb, var(--a) 55%, transparent); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); transform: translateY(-2px); }
+.demo .card:hover, .demo .card:focus-visible { outline: none; border-color: color-mix(in srgb, var(--a) 55%, transparent); box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 25%, transparent); transform: translateY(-2px); }
 .card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
 .card .foot .chip { margin-top: 0; }
 .card .hint { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--a); opacity: 0; transition: opacity .2s; }
