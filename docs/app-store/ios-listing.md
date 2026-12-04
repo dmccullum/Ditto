@@ -6,7 +6,8 @@ Paste each field into App Store Connect. Character limits are Apple's; counts ar
 
 | Field | Value |
 |---|---|
-| Name (30) | **Ditto** — if App Store Connect says the name is taken, use `Ditto: Text Snippets` (20) or `Ditto Snippets` (14) |
+| Name (30) | `Ditto: Text Snippets` (20). "Ditto" was taken. The Home Screen name stays "Ditto". |
+| Apple ID | 6843058940 |
 | Subtitle (30) | `Copy saved text with one tap` (28) |
 | Bundle ID | `com.danielmccullum.ditto.ios` |
 | SKU | `ditto-ios` |
