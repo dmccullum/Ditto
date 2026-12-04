@@ -1,10 +1,12 @@
-name: Deploy website to GitHub Pages
+name: Redirect GitHub Pages to apps.danielm.cc
+
+# The site moved to https://apps.danielm.cc/ditto/ (deployed by scripts/deploy-site.sh).
+# This publishes only a redirect page so old dmccullum.github.io/Ditto/ links keep working.
 
 on:
   push:
     branches: [main]
     paths:
-      - "Website/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -18,18 +20,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the redirect pages
+        run: |
+          mkdir -p redirect
+          cat > redirect/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>Ditto has moved</title>
+            <link rel="canonical" href="https://apps.danielm.cc/ditto/">
+            <meta http-equiv="refresh" content="0; url=https://apps.danielm.cc/ditto/">
+            <meta name="robots" content="noindex">
+            <script>location.replace("https://apps.danielm.cc/ditto/" + location.search + location.hash);</script>
+          </head>
+          <body>
+            <p>Ditto has moved to <a href="https://apps.danielm.cc/ditto/">apps.danielm.cc/ditto</a>.</p>
+          </body>
+          </html>
+          HTML
+          # Any other old path, e.g. /Ditto/share-card.png, goes to the same path at the new address.
+          sed 's#location.replace("https://apps.danielm.cc/ditto/" + #location.replace("https://apps.danielm.cc/ditto/" + location.pathname.split("/").slice(2).join("/") + #' redirect/index.html > redirect/404.html
+          touch redirect/.nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: redirect
+
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the site
-        uses: actions/checkout@v4
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: Website
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
