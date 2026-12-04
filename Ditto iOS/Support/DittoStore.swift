@@ -47,6 +47,9 @@ enum DittoStore {
             }
         }
         backfillUUIDs(container.mainContext)
+        #if DEBUG
+        DemoLibrary.seedSharedStoreIfEmpty(container.mainContext)
+        #endif
         if !syncEnabled {
             CloudSync.shared.startDisabled(container)
         } else if let cloudError {

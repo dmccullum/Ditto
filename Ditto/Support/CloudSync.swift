@@ -288,13 +288,24 @@ final class CloudSync {
         a.createdAt != b.createdAt ? a.createdAt < b.createdAt : (a.uuid?.uuidString ?? "") < (b.uuid?.uuidString ?? "")
     }
 
+    #if DEBUG
+    /// Demo library (`-DittoDemo`): show sync as on and just synced, without touching iCloud.
+    func showDemoStatus() {
+        status = .on
+        lastSynced = .now
+    }
+    #endif
+
     // MARK: Settings text
 
     var summary: String {
         switch status {
         case .turnedOff: "Off"
         case .checking: "Checking…"
-        case .on: lastError == nil ? "On" : "Not Syncing"
+        case .on:
+            if lastError != nil { "Not Syncing" }
+            else if let lastSynced { "Synced \(lastSynced.formatted(.relative(presentation: .named)))" }
+            else { "On" }
         case .noAccount: "Off"
         case .unavailable: "Unavailable"
         case .failed: "Off"
@@ -311,9 +322,7 @@ final class CloudSync {
             if let lastError {
                 return "Ditto couldn't reach iCloud and will try again. Changes stay on this device until then. (\(lastError))"
             }
-            let base = "Snippets and categories sync with Ditto on your other devices signed in to this Apple Account."
-            guard let lastSynced else { return base }
-            return base + " Last synced \(lastSynced.formatted(.relative(presentation: .named)))."
+            return "Snippets and categories sync with Ditto on your other devices signed in to this Apple Account."
         case .noAccount:
             return "Sign in to iCloud to sync snippets with your other devices. Until then they stay on this device."
         case .unavailable:
