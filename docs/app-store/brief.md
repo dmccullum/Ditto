@@ -37,7 +37,9 @@ People browsing the App Store for a snippet or clipboard app see what Ditto does
 - 2026-12-04: Rail shot shows a held drag (magnified tile overhanging the rail) (Daniel).
 - 2026-12-04: The touch circle became a photoreal finger (`finger.png`, generated with ElevenLabs gpt-image-2.5-sunburst, background cut out), laid over the bezel. Daniel placed it: nail at canvas (1088, 1999), size 1.25, angle −7°, no fade.
 - 2026-12-04: Screen 6 shows Ditto's icon in the Dock (Daniel).
+- 2026-12-04: The library's top bar shows the selected category as a bold title left of the … menu, replacing the Ditto wordmark; long names shrink to 70% before truncating (Daniel chose option 2). Screens 1, 2 and 4 retaken with it; screen 4 scrolled so the category icon and the first Icon row show in full.
 
 ## Status
+- 2026-12-04: Category title in the top bar; screens 1, 2, 4 retaken; final reviewer pass next.
 - 2026-12-04: Finger on 02 and Ditto in the Dock on 06 done; second reviewer pass next.
 - 2026-12-04: 6 images built with scripts/app-store-screenshots.py; reviewer pass done, fixes applied (touch circle on the tile, search term with visible matches, copy checkmark). Good-means lines still draft.
