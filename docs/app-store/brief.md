@@ -28,6 +28,7 @@ People browsing the App Store for a snippet or clipboard app see what Ditto does
 ## Decisions
 - 2026-12-04: Screenshots go in an iPhone 18 Pro frame with a caption on an Undertone background (Daniel, via App distribution session).
 - 2026-12-04: iPhone only; paid; categories Productivity + Utilities.
+- 2026-12-04: Separate apps, no universal purchase: iPhone keeps com.danielmccullum.ditto.ios; a Mac App Store version, if any, gets its own record later (Daniel).
 
 - 2026-12-04: Price $2.99 (US). Download Bezel-iPhone-18.dmg approved.
 - 2026-12-04: 6 screens: 1 Library "Tap a snippet to copy it" · 2 Rail open "Slide the rail to switch categories" · 3 Search "Search every snippet's title and text" · 4 Edit snippet "Give each category a color and icon" · 5 Settings iCloud "Syncs with Ditto on your Mac" · 6 Home Screen widgets "Copy from Home Screen widgets".
