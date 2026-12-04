@@ -101,16 +101,17 @@ private struct RailControl: View {
                         .transition(.opacity)
                 }
 
-                // One container for the toggle, rail, and name card: glass
-                // can't sample other glass, so neighbors share one pass.
-                GlassEffectContainer(spacing: 0) {
-                    VStack(alignment: side == .right ? .trailing : .leading, spacing: gap) {
-                        if isOpen {
-                            rail(layout)
-                                .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
-                        }
-                        toggle
+                // No GlassEffectContainer here, an exception to the family
+                // rule: inside one, the rail's glass clips its icons and
+                // draws over them, so a magnified icon is cut off and dimmed.
+                // The rail, toggle and name card never overlap, so none of
+                // them needs to sample another's glass.
+                VStack(alignment: side == .right ? .trailing : .leading, spacing: gap) {
+                    if isOpen {
+                        rail(layout)
+                            .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
                     }
+                    toggle
                 }
                 .padding(side == .right ? .trailing : .leading, edgeInset)
                 .gesture(drag(layout), including: .all)
@@ -160,12 +161,7 @@ private struct RailControl: View {
             }
         }
         .padding(.vertical, padding)
-        // Glass behind the icons, not around them: content inside a glass
-        // effect is clipped to its shape, and a magnified icon overhangs the
-        // rail the way a Dock icon overhangs the Dock.
-        .background {
-            Capsule().fill(.clear).glassEffect(.regular, in: .capsule)
-        }
+        .glassEffect(.regular, in: .capsule)
         .overlay(alignment: side == .right ? .topTrailing : .topLeading) {
             if let hoverIndex, touchY != nil {
                 // Ride alongside the highlighted icon where it's actually drawn
