@@ -8,7 +8,7 @@ Attached: recorded on iPhone 18 Pro running iOS 27 (build 1.0.0 (4)). It starts 
 Ditto has no account registration or login, no user-generated content shared with other people, and no in-app purchases. It is a paid-upfront app; every feature is available after download.
 
 2. Purpose and audience
-Ditto stores text people paste repeatedly (hashtags, links, bios, email replies, prompts, templates) as snippets. Tapping a snippet copies it to the clipboard. It is for anyone who retypes or hunts for the same text on their iPhone, such as social media managers, support staff and real estate agents. It replaces searching old notes or messages for text to copy.
+Ditto stores text people paste repeatedly (hashtags, links, bios, email replies, prompts, templates) as snippets. Tapping a snippet copies it to the clipboard. It is for anyone who types or hunts for the same text more than once on their iPhone: posting to social media, replying to customers or coworkers, writing AI prompts, sharing links, addresses or contact details, and filling in forms. It replaces searching old notes or messages for text to copy.
 
 3. Setup and main features
 No login or sample files needed. On first launch the library is empty with a New Snippet button.
