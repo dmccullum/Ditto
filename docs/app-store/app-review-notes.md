@@ -4,7 +4,7 @@ Paste the block below into App Store Connect › Ditto › iOS App 1.0.0 › App
 
 ```
 1. Screen recording
-Attached: recorded on iPhone running iOS 27 (TestFlight build 1.0.0 (2)). It starts at launch and shows copying a snippet, switching categories, search, adding and editing a snippet, category color and icon, iCloud sync in Settings, and the Home Screen widget.
+Attached: recorded on iPhone 18 Pro running iOS 27 (build 1.0.0 (4)). It starts on the Home Screen (with a Ditto widget), launches the app, adds a snippet to a category, taps it to copy it, swipes to delete it, groups the library by category, edits a category's icon, opens Settings (Sync with iCloud), and searches.
 Ditto has no account registration or login, no user-generated content shared with other people, and no in-app purchases. It is a paid-upfront app; every feature is available after download.
 
 2. Purpose and audience
