@@ -48,7 +48,9 @@ struct ContentView: View {
         }
         .overlay(alignment: .top) { bannerView }
         .sheet(isPresented: $isCreatingSnippet) {
-            SnippetEditorView(defaultCategory: selectedCategory)
+            SnippetEditorView(defaultCategory: selectedCategory) { snippet in
+                reveal(snippet)
+            }
         }
         .sheet(isPresented: $isCreatingCategory) {
             CategoryEditorView()
@@ -198,6 +200,14 @@ struct ContentView: View {
                 .sensoryFeedback(banner.symbol.contains("exclamation") ? .error : .success,
                                  trigger: banner.id)
         }
+    }
+
+    /// After adding a snippet, show the list it landed in: its category, or
+    /// All when it has none, with search cleared.
+    private func reveal(_ snippet: Snippet) {
+        searchText = ""
+        isSearchPresented = false
+        selection = snippet.category.map { .category($0) } ?? .all
     }
 
     private func show(_ message: String, symbol: String, tint: Color) {

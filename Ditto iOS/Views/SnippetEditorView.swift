@@ -8,6 +8,8 @@ struct SnippetEditorView: View {
 
     var snippet: Snippet?
     var defaultCategory: Category?
+    /// Called after a new snippet is saved, so the library can show it.
+    var onAdded: (Snippet) -> Void = { _ in }
 
     @State private var title = ""
     @State private var content = ""
@@ -16,6 +18,10 @@ struct SnippetEditorView: View {
     /// The category list is pushed and popped through this path, not through
     /// `dismiss`: a navigation-link Picker's `dismiss` closed the whole sheet.
     @State private var path: [CategoryRoute] = []
+    /// `onAppear` runs again each time the category list pops back; load the
+    /// draft only once, or the pick is overwritten by `defaultCategory`.
+    @State private var didLoad = false
+    @State private var saveError: String?
     @FocusState private var nameFocused: Bool
 
     private var isEditing: Bool { snippet != nil }
@@ -101,7 +107,16 @@ struct SnippetEditorView: View {
             }
             .navigationDestination(for: CategoryRoute.self) { _ in categoryList }
             .sensoryFeedback(.selection, trigger: selectedCategory?.persistentModelID)
+            .alert("Couldn't save the snippet", isPresented: Binding(
+                get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
+            }
             .onAppear {
+                guard !didLoad else { return }
+                didLoad = true
                 if let snippet {
                     title = snippet.title
                     content = snippet.content
@@ -164,18 +179,32 @@ struct SnippetEditorView: View {
     private func save() {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        // A category deleted (here or by sync) while the sheet was open is
+        // dropped rather than saved as a dangling reference.
+        let category = selectedCategory.flatMap { picked in
+            categories.first { $0.persistentModelID == picked.persistentModelID }
+        }
+        var added: Snippet?
         if let snippet {
             snippet.title = title
             snippet.content = content
-            snippet.category = selectedCategory
+            snippet.category = category
         } else {
-            modelContext.insertUndoably(actionName: "New Snippet") {
-                modelContext.insert(Snippet(title: title, content: content,
-                                            sortIndex: Snippet.topSortIndex(in: modelContext),
-                                            category: selectedCategory))
+            added = modelContext.insertUndoably(actionName: "New Snippet") {
+                let new = Snippet(title: title, content: content,
+                                  sortIndex: Snippet.topSortIndex(in: modelContext),
+                                  category: category)
+                modelContext.insert(new)
+                return new
             }
         }
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            saveError = error.localizedDescription
+            return
+        }
+        if let added { onAdded(added) }
         dismiss()
     }
 
