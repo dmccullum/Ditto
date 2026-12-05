@@ -13,6 +13,9 @@ struct SnippetEditorView: View {
     @State private var content = ""
     @State private var selectedCategory: Category?
     @State private var isConfirmingDelete = false
+    /// The category list is pushed and popped through this path, not through
+    /// `dismiss`: a navigation-link Picker's `dismiss` closed the whole sheet.
+    @State private var path: [CategoryRoute] = []
     @FocusState private var nameFocused: Bool
 
     private var isEditing: Bool { snippet != nil }
@@ -25,7 +28,7 @@ struct SnippetEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section("Name") {
                     TextField("Optional — e.g. Daily hashtags", text: $title)
@@ -96,6 +99,7 @@ struct SnippetEditorView: View {
                                 titleVisibility: .visible) {
                 Button("Delete Snippet", role: .destructive) { deleteSnippet() }
             }
+            .navigationDestination(for: CategoryRoute.self) { _ in categoryList }
             .sensoryFeedback(.selection, trigger: selectedCategory?.persistentModelID)
             .onAppear {
                 if let snippet {
@@ -113,15 +117,39 @@ struct SnippetEditorView: View {
     /// A pushed list rather than a row of chips: it stays readable however
     /// many categories there are, and each row keeps its icon and color.
     private var categoryPicker: some View {
-        Picker(selection: $selectedCategory) {
-            categoryLabel(nil).tag(Category?.none)
-            ForEach(categories) { category in
-                categoryLabel(category).tag(Optional(category))
+        NavigationLink(value: CategoryRoute.picker) {
+            LabeledContent("Category") {
+                Text(selectedCategory?.name ?? "None")
             }
-        } label: {
-            Text("Category")
         }
-        .pickerStyle(.navigationLink)
+    }
+
+    private var categoryList: some View {
+        List {
+            categoryRow(nil)
+            ForEach(categories) { categoryRow($0) }
+        }
+        .navigationTitle("Category")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func categoryRow(_ category: Category?) -> some View {
+        Button {
+            selectedCategory = category
+            if !path.isEmpty { path.removeLast() }
+        } label: {
+            HStack {
+                categoryLabel(category)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if selectedCategory?.persistentModelID == category?.persistentModelID {
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
     }
 
     private func categoryLabel(_ category: Category?) -> some View {
@@ -157,3 +185,5 @@ struct SnippetEditorView: View {
         dismiss()
     }
 }
+
+private enum CategoryRoute: Hashable { case picker }
