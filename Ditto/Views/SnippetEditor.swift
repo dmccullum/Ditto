@@ -24,6 +24,7 @@ struct SnippetEditor: View {
     @State private var title = ""
     @State private var content = ""
     @State private var selectedCategory: Category?
+    @State private var saveError: String?
 
     private enum Field { case content, name }
     @FocusState private var focus: Field?
@@ -96,6 +97,14 @@ struct SnippetEditor: View {
         // Cursor starts in Name (the first field); Tab drops into Content.
         .defaultFocus($focus, .name)
         .onAppear(perform: loadInitialValues)
+        .alert("Couldn't save the snippet", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "")
+        }
     }
 
     /// A left-aligned labelled field, optional trailing label (e.g. char count).
@@ -149,7 +158,12 @@ struct SnippetEditor: View {
                                             category: selectedCategory))
             }
         }
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            saveError = error.localizedDescription
+            return
+        }
         dismiss()
     }
 }
