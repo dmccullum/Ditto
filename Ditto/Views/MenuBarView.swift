@@ -108,9 +108,9 @@ struct MenuBarView: View {
                         // Search results are one ranked list, best match first.
                         ForEach(searchRows) { row in rowView(row) }
                     } else {
-                        ForEach(displayGroups, id: \.title) { group in
+                        ForEach(displayGroups, id: \.id) { group in
                             sectionHeader(group)
-                            if isExpanded(group.title) {
+                            if isExpanded(group.id) {
                                 ForEach(group.rows) { row in rowView(row) }
                             }
                         }
@@ -149,13 +149,13 @@ struct MenuBarView: View {
 
     private func sectionHeader(_ group: Group) -> some View {
         Button {
-            toggle(group.title)
+            toggle(group.id)
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.bold))
                     .imageScale(.small)
-                    .rotationEffect(.degrees(isExpanded(group.title) ? 90 : 0))
+                    .rotationEffect(.degrees(isExpanded(group.id) ? 90 : 0))
                 Text(group.title.uppercased())
                     .font(.caption2.weight(.semibold))
                 Spacer()
@@ -172,18 +172,18 @@ struct MenuBarView: View {
         .buttonStyle(.plain)
     }
 
-    private func isExpanded(_ title: String) -> Bool {
+    private func isExpanded(_ id: String) -> Bool {
         // Always expand while searching so matches aren't hidden.
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-        return !settings.collapsedSections.contains(title)
+        return !settings.collapsedSections.contains(id)
     }
 
-    private func toggle(_ title: String) {
+    private func toggle(_ id: String) {
         withAnimation(.snappy(duration: 0.18)) {
-            if settings.collapsedSections.contains(title) {
-                settings.collapsedSections.remove(title)
+            if settings.collapsedSections.contains(id) {
+                settings.collapsedSections.remove(id)
             } else {
-                settings.collapsedSections.insert(title)
+                settings.collapsedSections.insert(id)
             }
         }
     }
@@ -247,7 +247,7 @@ struct MenuBarView: View {
     /// The rows on screen, in order: what ↑/↓ step through.
     private var visibleRows: [Row] {
         if isSearching { return searchRows }
-        return displayGroups.filter { isExpanded($0.title) }.flatMap(\.rows)
+        return displayGroups.filter { isExpanded($0.id) }.flatMap(\.rows)
     }
 
     private var highlightedRow: Row? {
@@ -262,7 +262,11 @@ struct MenuBarView: View {
         let snippet: Snippet
     }
 
+    /// `id` keys identity, row ids and the collapsed state. It is not the
+    /// title: two categories can share a name, and one can be named
+    /// "Frequently Used" or "Uncategorized".
     private struct Group {
+        let id: String
         let title: String
         let rows: [Row]
     }
@@ -287,8 +291,8 @@ struct MenuBarView: View {
         guard !isSearching else { return [] }
         var groups: [Group] = []
         if !frequentSnippets.isEmpty {
-            groups.append(Group(title: "Frequently Used",
-                                rows: makeRows(frequentSnippets, section: "Frequently Used")))
+            groups.append(Group(id: "frequent", title: "Frequently Used",
+                                rows: makeRows(frequentSnippets, section: "frequent")))
         }
         groups.append(contentsOf: groupedSnippets)
         return groups
@@ -301,12 +305,14 @@ struct MenuBarView: View {
                 $0.category?.persistentModelID == category.persistentModelID
             }
             if !matches.isEmpty {
-                groups.append(Group(title: category.name, rows: makeRows(matches, section: category.name)))
+                let id = "category-" + (category.uuid?.uuidString ?? "\(category.persistentModelID.hashValue)")
+                groups.append(Group(id: id, title: category.name, rows: makeRows(matches, section: id)))
             }
         }
         let uncategorized = allSnippets.filter { $0.category == nil }
         if !uncategorized.isEmpty {
-            groups.append(Group(title: "Uncategorized", rows: makeRows(uncategorized, section: "Uncategorized")))
+            groups.append(Group(id: "uncategorized", title: "Uncategorized",
+                                rows: makeRows(uncategorized, section: "uncategorized")))
         }
         return groups
     }
@@ -334,7 +340,7 @@ struct MenuBarView: View {
         modelContext.withoutUndoRegistration {
             snippet.copyCount += 1
             snippet.lastCopiedAt = .now
-            try? modelContext.save()
+            modelContext.saveReportingErrors()
         }
 
         withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {

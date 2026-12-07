@@ -25,7 +25,7 @@ extension ModelContext {
         withoutUndoRegistration {
             for category in categories { delete(category) }
             for snippet in snapshot.looseSnippets { delete(snippet) }
-            try? save()
+            saveReportingErrors()
         }
         registerUndo(actionName) { $0.restore(snapshot, actionName: actionName) }
     }
@@ -36,7 +36,7 @@ extension ModelContext {
         let before = libraryIDs()
         let result = try withoutUndoRegistration {
             let result = try insert()
-            try? save()
+            saveReportingErrors()
             return result
         }
         let after = libraryIDs()
@@ -91,7 +91,7 @@ extension ModelContext {
                 insert(snippet)
                 if let id = snippet.uuid { restored.snippets.insert(id) }
             }
-            try? save()
+            saveReportingErrors()
             return restored
         }
         registerUndo(actionName) { $0.deleteUndoably(restored, actionName: actionName) }

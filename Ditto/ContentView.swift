@@ -926,7 +926,7 @@ struct ContentView: View {
                 snippet.copyCount += 1
                 snippet.lastCopiedAt = .now
             }
-            try? modelContext.save()
+            modelContext.saveReportingErrors()
         }
 
         let ids = Set(snippets.map(\.persistentModelID))
@@ -941,7 +941,7 @@ struct ContentView: View {
         let pin = !snippets.allSatisfy(\.isPinned)
         for snippet in snippets { snippet.isPinned = pin }
         modelContext.undoManager?.setActionName(pin ? "Pin" : "Unpin")
-        try? modelContext.save()
+        modelContext.saveReportingErrors()
     }
 
     /// Delete as one undoable step, then select the next card, as Finder does.
@@ -1109,7 +1109,7 @@ struct ContentView: View {
             snippet.sortIndex = index
         }
         modelContext.undoManager?.setActionName("Reorder Snippets")
-        try? modelContext.save()
+        modelContext.saveReportingErrors()
     }
 
     /// Reassign dragged snippets' category (nil = uncategorized).
@@ -1119,7 +1119,7 @@ struct ContentView: View {
         }
         modelContext.undoManager?.setActionName(
             "Move to \(category.map { "“\($0.name)”" } ?? "Uncategorized")")
-        try? modelContext.save()
+        modelContext.saveReportingErrors()
         draggedSnippetIDs = []
     }
 
@@ -1334,7 +1334,7 @@ private struct LibrarySidebar: View, Equatable {
             category.sortIndex = index
         }
         modelContext.undoManager?.setActionName("Reorder Categories")
-        try? modelContext.save()
+        modelContext.saveReportingErrors()
     }
 }
 

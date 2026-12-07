@@ -139,7 +139,7 @@ struct CategoryEditor: View {
                                              colorName: colorName, sortIndex: nextIndex))
             }
         }
-        try? modelContext.save()
+        guard modelContext.saveReportingErrors() else { return }
         dismiss()
     }
 }

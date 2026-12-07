@@ -65,8 +65,7 @@ enum SnippetURL {
         let snippet = Snippet(title: title, content: content,
                               sortIndex: nextIndex + 1, category: category)
         context.insert(snippet)
-        try? context.save()
-        return true
+        return context.saveReportingErrors()
     }
 
     /// Find an existing category by name (case-insensitive), or create a

@@ -47,7 +47,7 @@ enum DittoIntents {
         context.withoutUndoRegistration {
             snippet.copyCount += 1
             snippet.lastCopiedAt = .now
-            try? context.save()
+            context.saveReportingErrors()
         }
     }
 }
