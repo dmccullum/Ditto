@@ -20,8 +20,11 @@ struct MenuBarView: View {
 
     @State private var searchText = ""
     @State private var justCopiedID: PersistentIdentifier?
-    /// The row ↑/↓ and the pointer move, and Return copies.
-    @State private var highlightedRowID: String?
+    /// The row ↑/↓ select. Kept apart from the pointer, so moving the
+    /// pointer off a row doesn't leave Return with nothing to copy.
+    @State private var selectedRowID: String?
+    /// The row under the pointer, highlighted over the keyboard selection.
+    @State private var hoveredRowID: String?
     /// Measured height of the list's content. A menu bar window sizes itself
     /// to its content, and a bare ScrollView has no natural height, so without
     /// this the list collapses to nothing and the menu looks empty.
@@ -55,7 +58,7 @@ struct MenuBarView: View {
         }
         .onChange(of: searchText) { _, _ in
             // While searching, Return copies the top match straight away.
-            highlightedRowID = isSearching ? visibleRows.first?.id : nil
+            selectedRowID = isSearching ? visibleRows.first?.id : nil
         }
     }
 
@@ -123,7 +126,7 @@ struct MenuBarView: View {
                 }
             }
             .frame(height: min(max(listContentHeight, 44), maxListHeight))
-            .onChange(of: highlightedRowID) { _, id in
+            .onChange(of: selectedRowID) { _, id in
                 guard let id else { return }
                 proxy.scrollTo(id)
             }
@@ -133,14 +136,14 @@ struct MenuBarView: View {
     private func rowView(_ row: Row) -> some View {
         MenuBarRow(
             snippet: row.snippet,
-            isHighlighted: highlightedRowID == row.id,
+            isHighlighted: (hoveredRowID ?? selectedRowID) == row.id,
             justCopied: justCopiedID == row.snippet.persistentModelID,
             action: { copy(row.snippet) },
             onHover: { hovering in
                 if hovering {
-                    highlightedRowID = row.id
-                } else if highlightedRowID == row.id {
-                    highlightedRowID = nil
+                    hoveredRowID = row.id
+                } else if hoveredRowID == row.id {
+                    hoveredRowID = nil
                 }
             }
         )
@@ -250,9 +253,14 @@ struct MenuBarView: View {
         return displayGroups.filter { isExpanded($0.id) }.flatMap(\.rows)
     }
 
+    /// What Return copies: the highlighted row, or while searching with
+    /// nothing highlighted, the top match.
     private var highlightedRow: Row? {
-        guard let highlightedRowID else { return nil }
-        return visibleRows.first { $0.id == highlightedRowID }
+        let rows = visibleRows
+        if let id = hoveredRowID ?? selectedRowID, let row = rows.first(where: { $0.id == id }) {
+            return row
+        }
+        return isSearching ? rows.first : nil
     }
 
     /// A row carries a section-unique id so the same snippet can appear in both
@@ -322,11 +330,14 @@ struct MenuBarView: View {
     private func moveHighlight(by offset: Int) {
         let rows = visibleRows
         guard !rows.isEmpty else { return }
-        guard let current = rows.firstIndex(where: { $0.id == highlightedRowID }) else {
-            highlightedRowID = (offset > 0 ? rows.first : rows.last)?.id
+        // Arrows continue from the highlighted row, then take over the highlight.
+        let start = hoveredRowID ?? selectedRowID
+        hoveredRowID = nil
+        guard let current = rows.firstIndex(where: { $0.id == start }) else {
+            selectedRowID = (offset > 0 ? rows.first : rows.last)?.id
             return
         }
-        highlightedRowID = rows[min(max(current + offset, 0), rows.count - 1)].id
+        selectedRowID = rows[min(max(current + offset, 0), rows.count - 1)].id
     }
 
     /// Put the cursor in search so typing starts filtering right away.
