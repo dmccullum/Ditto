@@ -186,9 +186,16 @@ struct SnippetEditorView: View {
         }
         var added: Snippet?
         if let snippet {
-            snippet.title = title
-            snippet.content = content
-            snippet.category = category
+            do {
+                try modelContext.changeUndoably(actionName: "Edit Snippet") {
+                    snippet.title = title
+                    snippet.content = content
+                    snippet.category = category
+                }
+            } catch {
+                saveError = error.localizedDescription
+                return
+            }
         } else {
             added = modelContext.insertUndoably(actionName: "New Snippet") {
                 let new = Snippet(title: title, content: content,

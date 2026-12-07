@@ -939,9 +939,9 @@ struct ContentView: View {
 
     private func togglePin(_ snippets: [Snippet]) {
         let pin = !snippets.allSatisfy(\.isPinned)
-        for snippet in snippets { snippet.isPinned = pin }
-        modelContext.undoManager?.setActionName(pin ? "Pin" : "Unpin")
-        modelContext.saveReportingErrors()
+        modelContext.changeUndoably(actionName: pin ? "Pin" : "Unpin") {
+            for snippet in snippets { snippet.isPinned = pin }
+        }
     }
 
     /// Delete as one undoable step, then select the next card, as Finder does.
@@ -1105,21 +1105,22 @@ struct ContentView: View {
             }
         }
 
-        for (index, snippet) in newGlobal.enumerated() where snippet.sortIndex != index {
-            snippet.sortIndex = index
+        modelContext.changeUndoably(actionName: "Reorder Snippets") {
+            for (index, snippet) in newGlobal.enumerated() where snippet.sortIndex != index {
+                snippet.sortIndex = index
+            }
         }
-        modelContext.undoManager?.setActionName("Reorder Snippets")
-        modelContext.saveReportingErrors()
     }
 
     /// Reassign dragged snippets' category (nil = uncategorized).
     private func refile(_ ids: [PersistentIdentifier], to category: Category?) {
-        for id in Set(ids) {
-            (modelContext.model(for: id) as? Snippet)?.category = category
+        modelContext.changeUndoably(
+            actionName: "Move to \(category.map { "“\($0.name)”" } ?? "Uncategorized")"
+        ) {
+            for id in Set(ids) {
+                (modelContext.model(for: id) as? Snippet)?.category = category
+            }
         }
-        modelContext.undoManager?.setActionName(
-            "Move to \(category.map { "“\($0.name)”" } ?? "Uncategorized")")
-        modelContext.saveReportingErrors()
         draggedSnippetIDs = []
     }
 
@@ -1330,11 +1331,11 @@ private struct LibrarySidebar: View, Equatable {
     private func moveCategories(from source: IndexSet, to destination: Int) {
         var ordered = categories
         ordered.move(fromOffsets: source, toOffset: destination)
-        for (index, category) in ordered.enumerated() where category.sortIndex != index {
-            category.sortIndex = index
+        modelContext.changeUndoably(actionName: "Reorder Categories") {
+            for (index, category) in ordered.enumerated() where category.sortIndex != index {
+                category.sortIndex = index
+            }
         }
-        modelContext.undoManager?.setActionName("Reorder Categories")
-        modelContext.saveReportingErrors()
     }
 }
 

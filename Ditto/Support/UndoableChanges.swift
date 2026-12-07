@@ -10,7 +10,11 @@
 //  them (same UUIDs, so Spotlight and Shortcuts still match), and inserts
 //  register an undo that runs that delete.
 //
-//  Edits, moves, and pins keep SwiftData's undo; those reverse fine.
+//  Edits, moves, pins, and reorders don't use SwiftData's undo either: it
+//  points at the row object, and undoing a delete rebuilds the row as a new
+//  object, so a later undo of an edit would reach for the deleted one and
+//  crash. They record the changed values by UUID and write them back to
+//  whichever row has that UUID when the undo runs.
 //
 
 import SwiftData
@@ -48,6 +52,19 @@ extension ModelContext {
         return result
     }
 
+    /// Runs `change` (edits, pins, moves, reorders), saves, and makes it one
+    /// undoable step that finds its rows by UUID.
+    @discardableResult
+    func changeUndoably(actionName: String, _ change: () -> Void) -> Bool {
+        let before = LibraryFields(self)
+        let saved = withoutUndoRegistration {
+            change()
+            return saveReportingErrors()
+        }
+        registerRevert(to: before.changed(in: LibraryFields(self)), actionName: actionName)
+        return saved
+    }
+
     /// Runs `body` without SwiftData recording it on the undo stack.
     func withoutUndoRegistration<T>(_ body: () throws -> T) rethrows -> T {
         undoManager?.disableUndoRegistration()
@@ -68,6 +85,17 @@ extension ModelContext {
             .filter { $0.uuid.map(ids.snippets.contains) ?? false }
         let categories = ((try? fetch(FetchDescriptor<Category>())) ?? [])
             .filter { $0.uuid.map(ids.categories.contains) ?? false }
+        // Snippets filed into these categories since (by Shortcuts, sync, or
+        // a move) weren't added by the action being undone: unfile them so
+        // the category's cascade doesn't delete them.
+        let others = categories.flatMap { $0.snippets ?? [] }
+            .filter { !($0.uuid.map(ids.snippets.contains) ?? false) }
+        if !others.isEmpty {
+            withoutUndoRegistration {
+                for snippet in others { snippet.category = nil }
+                saveReportingErrors()
+            }
+        }
         deleteUndoably(snippets: snippets, categories: categories, actionName: actionName)
     }
 
@@ -83,7 +111,9 @@ extension ModelContext {
                 insert(category)
                 if let id = category.uuid { categoriesByID[id] = category; restored.categories.insert(id) }
                 for savedSnippet in saved.snippets {
-                    insert(savedSnippet.make(category: category))
+                    let snippet = savedSnippet.make(category: category)
+                    insert(snippet)
+                    if let id = snippet.uuid { restored.snippets.insert(id) }
                 }
             }
             for saved in snapshot.snippets {
@@ -97,6 +127,50 @@ extension ModelContext {
         registerUndo(actionName) { $0.deleteUndoably(restored, actionName: actionName) }
     }
 
+    /// Registers an undo that writes `old` back, and whose own undo (the
+    /// redo) writes back what it replaced.
+    private func registerRevert(to old: LibraryFields, actionName: String) {
+        guard !old.isEmpty else { return }
+        registerUndo(actionName) { context in
+            let current = LibraryFields(context)
+            context.withoutUndoRegistration {
+                context.apply(old)
+                context.saveReportingErrors()
+            }
+            context.registerRevert(to: current.changed(in: LibraryFields(context)), actionName: actionName)
+        }
+    }
+
+    /// Writes saved values onto the rows that have those UUIDs now. Rows
+    /// that are gone are skipped.
+    private func apply(_ fields: LibraryFields) {
+        var categoriesByID: [UUID: Category] = [:]
+        for category in (try? fetch(FetchDescriptor<Category>())) ?? [] {
+            guard let id = category.uuid else { continue }
+            if categoriesByID[id] == nil { categoriesByID[id] = category }
+            guard let saved = fields.categories[id] else { continue }
+            if category.name != saved.name { category.name = saved.name }
+            if category.symbolName != saved.symbolName { category.symbolName = saved.symbolName }
+            if category.colorName != saved.colorName { category.colorName = saved.colorName }
+            if category.sortIndex != saved.sortIndex { category.sortIndex = saved.sortIndex }
+        }
+        for snippet in (try? fetch(FetchDescriptor<Snippet>())) ?? [] {
+            guard let id = snippet.uuid, let saved = fields.snippets[id] else { continue }
+            if snippet.title != saved.title { snippet.title = saved.title }
+            if snippet.content != saved.content { snippet.content = saved.content }
+            if snippet.sortIndex != saved.sortIndex { snippet.sortIndex = saved.sortIndex }
+            if snippet.isPinned != saved.isPinned { snippet.isPinned = saved.isPinned }
+            if snippet.category?.uuid != saved.categoryID {
+                if let categoryID = saved.categoryID {
+                    // A category deleted since leaves the snippet where it is.
+                    if let category = categoriesByID[categoryID] { snippet.category = category }
+                } else {
+                    snippet.category = nil
+                }
+            }
+        }
+    }
+
     private func libraryIDs() -> LibraryIDs {
         LibraryIDs(snippets: Set(((try? fetch(FetchDescriptor<Snippet>())) ?? []).compactMap(\.uuid)),
                    categories: Set(((try? fetch(FetchDescriptor<Category>())) ?? []).compactMap(\.uuid)))
@@ -107,6 +181,53 @@ private struct LibraryIDs {
     var snippets: Set<UUID> = []
     var categories: Set<UUID> = []
     var isEmpty: Bool { snippets.isEmpty && categories.isEmpty }
+}
+
+/// The user-editable fields of every snippet and category, by UUID.
+private struct LibraryFields {
+    struct SnippetFields: Equatable {
+        let title: String
+        let content: String
+        let sortIndex: Int
+        let isPinned: Bool
+        let categoryID: UUID?
+    }
+
+    struct CategoryFields: Equatable {
+        let name: String
+        let symbolName: String
+        let colorName: String
+        let sortIndex: Int
+    }
+
+    var snippets: [UUID: SnippetFields] = [:]
+    var categories: [UUID: CategoryFields] = [:]
+
+    var isEmpty: Bool { snippets.isEmpty && categories.isEmpty }
+
+    init(_ context: ModelContext) {
+        for snippet in (try? context.fetch(FetchDescriptor<Snippet>())) ?? [] {
+            guard let id = snippet.uuid else { continue }
+            snippets[id] = SnippetFields(title: snippet.title, content: snippet.content,
+                                         sortIndex: snippet.sortIndex, isPinned: snippet.isPinned,
+                                         categoryID: snippet.category?.uuid)
+        }
+        for category in (try? context.fetch(FetchDescriptor<Category>())) ?? [] {
+            guard let id = category.uuid else { continue }
+            categories[id] = CategoryFields(name: category.name, symbolName: category.symbolName,
+                                            colorName: category.colorName, sortIndex: category.sortIndex)
+        }
+    }
+
+    private init() {}
+
+    /// These values, kept only for rows whose values differ in `other`.
+    func changed(in other: LibraryFields) -> LibraryFields {
+        var result = LibraryFields()
+        result.snippets = snippets.filter { id, fields in other.snippets[id].map { $0 != fields } ?? false }
+        result.categories = categories.filter { id, fields in other.categories[id].map { $0 != fields } ?? false }
+        return result
+    }
 }
 
 /// Plain values for deleted rows, enough to rebuild them exactly.

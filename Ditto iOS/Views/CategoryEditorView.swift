@@ -167,9 +167,11 @@ struct CategoryEditorView: View {
     private func save() {
         guard !trimmedName.isEmpty else { return }
         if let category {
-            category.name = trimmedName
-            category.symbolName = symbolName
-            category.colorName = colorName
+            try? modelContext.changeUndoably(actionName: "Edit Category") {
+                category.name = trimmedName
+                category.symbolName = symbolName
+                category.colorName = colorName
+            }
         } else {
             let nextIndex = (allCategories.map(\.sortIndex).max() ?? -1) + 1
             modelContext.insertUndoably(actionName: "New Category") {

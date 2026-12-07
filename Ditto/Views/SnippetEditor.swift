@@ -147,16 +147,19 @@ struct SnippetEditor: View {
         guard !trimmedContent.isEmpty else { return }
 
         if let snippet {
-            snippet.title = title
-            snippet.content = content
-            snippet.category = selectedCategory
-            modelContext.undoManager?.setActionName("Edit Snippet")
-        } else {
-            modelContext.insertUndoably(actionName: "New Snippet") {
-                modelContext.insert(Snippet(title: title, content: content,
-                                            sortIndex: Snippet.topSortIndex(in: modelContext),
-                                            category: selectedCategory))
+            // changeUndoably saves, and reports a failed save itself.
+            let saved = modelContext.changeUndoably(actionName: "Edit Snippet") {
+                snippet.title = title
+                snippet.content = content
+                snippet.category = selectedCategory
             }
+            if saved { dismiss() }
+            return
+        }
+        modelContext.insertUndoably(actionName: "New Snippet") {
+            modelContext.insert(Snippet(title: title, content: content,
+                                        sortIndex: Snippet.topSortIndex(in: modelContext),
+                                        category: selectedCategory))
         }
         do {
             try modelContext.save()

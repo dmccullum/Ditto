@@ -128,18 +128,20 @@ struct CategoryEditor: View {
         guard !trimmed.isEmpty else { return }
 
         if let category {
-            category.name = trimmed
-            category.symbolName = symbolName
-            category.colorName = colorName
-            modelContext.undoManager?.setActionName("Edit Category")
+            let saved = modelContext.changeUndoably(actionName: "Edit Category") {
+                category.name = trimmed
+                category.symbolName = symbolName
+                category.colorName = colorName
+            }
+            guard saved else { return }
         } else {
             let nextIndex = (allCategories.map(\.sortIndex).max() ?? -1) + 1
             modelContext.insertUndoably(actionName: "New Category") {
                 modelContext.insert(Category(name: trimmed, symbolName: symbolName,
                                              colorName: colorName, sortIndex: nextIndex))
             }
+            guard modelContext.saveReportingErrors() else { return }
         }
-        guard modelContext.saveReportingErrors() else { return }
         dismiss()
     }
 }

@@ -416,10 +416,11 @@ private struct LibrarySidebar: View, Equatable {
     private func moveCategories(from source: IndexSet, to destination: Int) {
         var ordered = categories
         ordered.move(fromOffsets: source, toOffset: destination)
-        for (index, category) in ordered.enumerated() where category.sortIndex != index {
-            category.sortIndex = index
+        try? modelContext.changeUndoably(actionName: "Reorder Categories") {
+            for (index, category) in ordered.enumerated() where category.sortIndex != index {
+                category.sortIndex = index
+            }
         }
-        try? modelContext.save()
     }
 }
 
