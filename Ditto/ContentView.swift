@@ -269,7 +269,9 @@ struct ContentView: View {
                     .map { DraggedSnippet(id: id, content: $0.content) }
             }
         }
-        .dragContainerSelection(Array(selectedSnippetIDs))
+        // Only selected cards on screen: one hidden in a collapsed group
+        // isn't visibly selected, so it mustn't ride along.
+        .dragContainerSelection(onScreen.map(\.persistentModelID).filter(selectedSnippetIDs.contains))
         .onDragSessionUpdated(trackDrag)
         .focusable()
         .focusEffectDisabled()
