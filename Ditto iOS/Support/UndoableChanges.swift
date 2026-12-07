@@ -27,7 +27,11 @@ extension ModelContext {
         let snapshot = LibrarySnapshot(snippets: snippets, categories: categories)
         guard !snapshot.isEmpty else { return }
         withoutUndoRegistration {
-            for category in categories { delete(category) }
+            for category in categories {
+                // The relationship nullifies, so delete the snippets too.
+                for snippet in category.snippets ?? [] { delete(snippet) }
+                delete(category)
+            }
             for snippet in snapshot.looseSnippets { delete(snippet) }
             try? save()
         }
