@@ -47,8 +47,10 @@ enum SnippetURL {
             items.first { $0.name == name }?.value
         }
 
-        guard let content = value("content")?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !content.isEmpty else { return false }
+        // Trimmed only to reject blank content: indentation and trailing
+        // newlines are part of the snippet.
+        guard let content = value("content"),
+              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
 
         let title = value("title") ?? ""
 

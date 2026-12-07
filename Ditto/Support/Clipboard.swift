@@ -20,8 +20,10 @@ enum Clipboard {
     /// snippet is a paragraph or spans lines, a blank line separates them.
     static func joined(_ texts: [String]) -> String {
         guard texts.count > 1 else { return texts.first ?? "" }
+        // Trimmed only to pick the separator; each snippet's own leading and
+        // trailing whitespace is kept.
         let trimmed = texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return trimmed.joined(separator: trimmed.allSatisfy(isShortLine) ? "\n" : "\n\n")
+        return texts.joined(separator: trimmed.allSatisfy(isShortLine) ? "\n" : "\n\n")
     }
 
     private static func isShortLine(_ text: String) -> Bool {
