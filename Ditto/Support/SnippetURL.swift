@@ -61,6 +61,16 @@ enum SnippetURL {
             category = resolveCategory(named: name, context: context)
         }
 
+        // Re-opening the same link adds nothing; the caller reports
+        // "Already in Your Library" when no snippet was added.
+        let existing = (try? context.fetch(FetchDescriptor<Snippet>())) ?? []
+        if existing.contains(where: {
+            $0.title == title && $0.content == content
+                && $0.category?.persistentModelID == category?.persistentModelID
+        }) {
+            return true
+        }
+
         var highest = FetchDescriptor<Snippet>(sortBy: [SortDescriptor(\Snippet.sortIndex, order: .reverse)])
         highest.fetchLimit = 1
         let nextIndex = (try? context.fetch(highest))?.first?.sortIndex ?? -1
