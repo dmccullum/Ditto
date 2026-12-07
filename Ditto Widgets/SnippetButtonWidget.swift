@@ -4,7 +4,9 @@
 //
 //  One snippet, one tap to copy. Small Home Screen / desktop widget, plus
 //  the circular and rectangular Lock Screen widgets on iOS. Edit Widget
-//  picks the snippet; left empty it shows the top pinned snippet.
+//  picks the snippet; left empty it shows the top pinned snippet. If the
+//  picked snippet is deleted, it asks for another instead of copying a
+//  different one.
 //
 
 import SwiftUI
@@ -43,6 +45,8 @@ nonisolated struct SnippetButtonEntry: TimelineEntry {
     var item: SnippetItem?
     var isCopied = false
     var needsApp = false
+    /// The configured snippet no longer exists.
+    var isMissing = false
 
     static let placeholder = SnippetButtonEntry(
         date: .now,
@@ -77,10 +81,18 @@ struct SnippetButtonProvider: AppIntentTimelineProvider {
         guard WidgetStore.container != nil else {
             return SnippetButtonEntry(date: .now, needsApp: true)
         }
-        let snippet = configuration.snippet.flatMap { WidgetStore.snippet(id: $0.id) }
-            ?? WidgetStore.ranked(WidgetStore.allSnippets()).first
-        let isCopied = (snippet?.lastCopiedAt ?? .distantPast) > .now.addingTimeInterval(-Self.copiedFeedback)
-        return SnippetButtonEntry(date: .now, item: snippet.map(WidgetStore.item), isCopied: isCopied)
+        // The ranked fallback is only for an unconfigured widget: a deleted
+        // pick must not turn the button into a different snippet.
+        let snippet = if let picked = configuration.snippet {
+            WidgetStore.snippet(id: picked.id)
+        } else {
+            WidgetStore.ranked(WidgetStore.allSnippets()).first
+        }
+        guard let snippet else {
+            return SnippetButtonEntry(date: .now, isMissing: configuration.snippet != nil)
+        }
+        let isCopied = (snippet.lastCopiedAt ?? .distantPast) > .now.addingTimeInterval(-Self.copiedFeedback)
+        return SnippetButtonEntry(date: .now, item: WidgetStore.item(snippet), isCopied: isCopied)
     }
 }
 
@@ -92,8 +104,10 @@ struct SnippetButtonView: View {
 
     #if os(macOS)
     private static let copyHint: LocalizedStringKey = "Click to copy"
+    private static let missingHint: LocalizedStringKey = "Its snippet was deleted. Right-click → Edit Widget."
     #else
     private static let copyHint: LocalizedStringKey = "Tap to copy"
+    private static let missingHint: LocalizedStringKey = "Its snippet was deleted. Edit the widget to pick another."
     #endif
 
     var body: some View {
@@ -103,6 +117,18 @@ struct SnippetButtonView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Copy \(item.title)")
+        } else if entry.isMissing {
+            // Not a button: tapping opens the app, never copies.
+            VStack(spacing: 2) {
+                Text("Choose Snippet")
+                    .font(.caption.weight(.semibold))
+                if family == .systemSmall {
+                    Text(Self.missingHint)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.center)
         } else {
             Text(entry.needsApp ? "Open Ditto to set up" : "No snippets yet")
                 .font(.caption)
