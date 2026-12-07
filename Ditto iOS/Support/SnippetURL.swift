@@ -47,8 +47,10 @@ enum SnippetURL {
             items.first { $0.name == name }?.value
         }
 
-        guard let content = value("content")?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !content.isEmpty else { return false }
+        // Trimmed only to reject blank content: indentation and trailing
+        // newlines are part of the snippet.
+        guard let content = value("content"),
+              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
 
         let title = value("title") ?? ""
 
@@ -57,6 +59,16 @@ enum SnippetURL {
            let name = value("category")?.trimmingCharacters(in: .whitespacesAndNewlines),
            !name.isEmpty {
             category = resolveCategory(named: name, context: context)
+        }
+
+        // Re-opening the same link adds nothing; the caller reports
+        // "Already in Your Library" when no snippet was added.
+        let existing = (try? context.fetch(FetchDescriptor<Snippet>())) ?? []
+        if existing.contains(where: {
+            $0.title == title && $0.content == content
+                && $0.category?.persistentModelID == category?.persistentModelID
+        }) {
+            return true
         }
 
         var highest = FetchDescriptor<Snippet>(sortBy: [SortDescriptor(\Snippet.sortIndex, order: .reverse)])
@@ -93,7 +105,7 @@ enum SnippetURL {
               let encoded = components.queryItems?.first(where: { $0.name == "data" })?.value,
               let data = decodeBase64URL(encoded) else { return false }
         do {
-            try importDitto(data: data, into: context, keepCategories: keepCategories)
+            try importDitto(data: data, into: context, keepCategories: keepCategories, matchIdentity: false)
             return true
         } catch {
             return false

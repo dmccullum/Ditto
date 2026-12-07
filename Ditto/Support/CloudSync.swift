@@ -65,11 +65,27 @@ final class CloudSync {
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private var pendingMerge: Task<Void, Never>?
     @ObservationIgnored private var awaitingFirstImport = false
+    /// An import has succeeded since the store opened. Recorded on its own,
+    /// not only while `awaitingFirstImport`, so an import that finishes
+    /// during the account check isn't missed.
+    @ObservationIgnored private var hasImported = false
+
+    /// Posted on the main queue after iCloud changes are imported and the
+    /// duplicate pass has run, so widgets, controls and Spotlight can
+    /// refresh; ModelContext.didSave doesn't fire for imports.
+    static let didImportChanges = Notification.Name("DittoCloudSyncDidImportChanges")
 
     nonisolated static let log = Logger(subsystem: "com.danielmccullum.ditto", category: "CloudSync")
 
     private static let backupDoneKey = "CloudSyncBackupDone"
     private static let librarySeededKey = "LibrarySeeded"
+    /// Duplicate categories this device moved snippets out of, by UUID, with
+    /// when: deleted only after an export that started later, so the moves
+    /// reach iCloud before the deletion does.
+    private static let awaitingExportKey = "CloudSyncCategoriesAwaitingExport"
+    /// Start of the most recent successful export, across launches. An
+    /// export that started after a save carries that save's changes.
+    private static let lastExportKey = "CloudSyncLastExport"
 
     // MARK: Before the store opens
 
@@ -109,12 +125,14 @@ final class CloudSync {
         seedIfFirstRun(container.mainContext)
     }
 
-    /// The store opened without CloudKit. Seeds right away, as before.
+    /// Sync is switched on but the store opened without CloudKit. Doesn't
+    /// seed: once sync works, the samples would upload into a library that
+    /// may already be in iCloud. The next launch with CloudKit seeds if
+    /// iCloud has nothing.
     func startLocal(_ container: ModelContainer, reason: String) {
         self.container = container
         status = .failed(reason)
         Self.log.error("iCloud sync is off: \(reason, privacy: .public)")
-        seedIfFirstRun(container.mainContext)
     }
 
     /// The store opened with CloudKit mirroring.
@@ -126,10 +144,11 @@ final class CloudSync {
         ) { notification in
             guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                     as? NSPersistentCloudKitContainer.Event else { return }
-            let type = event.type, succeeded = event.succeeded, ended = event.endDate
+            let type = event.type, succeeded = event.succeeded
+            let started = event.startDate, ended = event.endDate
             let message = event.error?.localizedDescription
             MainActor.assumeIsolated {
-                CloudSync.shared.handle(type: type, succeeded: succeeded, ended: ended, error: message)
+                CloudSync.shared.handle(type: type, succeeded: succeeded, started: started, ended: ended, error: message)
             }
         })
         observers.append(center.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { _ in
@@ -142,19 +161,23 @@ final class CloudSync {
             if UserDefaults.standard.bool(forKey: Self.librarySeededKey) || Self.libraryIsEmpty(context) == false {
                 seedIfFirstRun(context)
                 scheduleMerge()
-            } else if status == .on {
+            } else if hasImported {
+                // The first import finished during the account check.
+                seedIfFirstRun(context)
+            } else {
                 // A new device: wait for the first successful import before
                 // deciding the library is empty, so the starter samples
                 // never upload into an existing library. handle(type:…)
-                // seeds then; while iCloud fails, the library stays empty.
+                // seeds then. Signed out or while iCloud fails, the library
+                // stays empty: seeding now would upload the samples once the
+                // account signs in.
                 awaitingFirstImport = true
-            } else {
-                seedIfFirstRun(context)
             }
         }
     }
 
-    private func handle(type: NSPersistentCloudKitContainer.EventType, succeeded: Bool, ended: Date?, error: String?) {
+    private func handle(type: NSPersistentCloudKitContainer.EventType, succeeded: Bool,
+                        started: Date, ended: Date?, error: String?) {
         guard let ended else { return }
         if succeeded {
             lastSynced = ended
@@ -163,7 +186,13 @@ final class CloudSync {
             lastError = error
             Self.log.error("iCloud \(type == .import ? "import" : type == .export ? "export" : "setup", privacy: .public) failed: \(error, privacy: .public)")
         }
+        if type == .export, succeeded {
+            UserDefaults.standard.set(started, forKey: Self.lastExportKey)
+            // Duplicate categories whose moves this export carried can go now.
+            if !Self.categoriesAwaitingExport.isEmpty { scheduleMerge() }
+        }
         guard type == .import, succeeded else { return }
+        hasImported = true
         if awaitingFirstImport, let container {
             awaitingFirstImport = false
             seedIfFirstRun(container.mainContext)
@@ -212,6 +241,7 @@ final class CloudSync {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled, let container else { return }
             Self.mergeDuplicates(in: container)
+            NotificationCenter.default.post(name: Self.didImportChanges, object: nil)
         }
     }
 
@@ -221,9 +251,11 @@ final class CloudSync {
     /// the total copy count, the latest copy date and the pin. The oldest
     /// row (then the lowest UUID) wins, so every device picks the same one.
     ///
-    /// A duplicate category is deleted only on a pass where it was already
-    /// empty, so its snippets' moves reach iCloud before its deletion does;
-    /// otherwise another device could cascade-delete them.
+    /// A duplicate category is deleted only when it's empty and, if this
+    /// device moved snippets out of it, only after an export that started after
+    /// the move, so the moves reach iCloud before the deletion does. A
+    /// snippet another device files into it later isn't lost either:
+    /// Category.snippets nullifies, so it just becomes uncategorized.
     static func mergeDuplicates(in container: ModelContainer) {
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -231,14 +263,20 @@ final class CloudSync {
 
         var keepers: [String: Category] = [:]
         var movedSnippets = 0, deletedCategories = 0
+        var awaitingExport = categoriesAwaitingExport
+        let lastExport = UserDefaults.standard.object(forKey: lastExportKey) as? Date ?? .distantPast
         for category in categories {
-            let key = category.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            // Exact names only: "Projects" and "projects" can be two
+            // categories someone made on purpose.
+            let key = category.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !key.isEmpty else { continue }
             guard let keeper = keepers[key] else {
                 keepers[key] = category
                 continue
             }
             if category.snippets?.isEmpty ?? true {
+                if let id = category.uuid, let movedAt = awaitingExport[id], lastExport <= movedAt { continue }
+                if let id = category.uuid { awaitingExport[id] = nil }
                 context.delete(category)
                 deletedCategories += 1
             } else {
@@ -246,8 +284,12 @@ final class CloudSync {
                     snippet.category = keeper
                     movedSnippets += 1
                 }
+                if let id = category.uuid { awaitingExport[id] = .now }
             }
         }
+        // Forget categories that are gone (deleted here or elsewhere).
+        let remaining = Set(categories.compactMap(\.uuid))
+        awaitingExport = awaitingExport.filter { remaining.contains($0.key) }
 
         struct SnippetKey: Hashable { let category: PersistentIdentifier?, title: String, content: String }
         let snippets = ((try? context.fetch(FetchDescriptor<Snippet>())) ?? []).sorted(by: isOlder)
@@ -269,15 +311,30 @@ final class CloudSync {
             mergedSnippets += 1
         }
 
-        guard context.hasChanges else { return }
+        guard context.hasChanges else {
+            categoriesAwaitingExport = awaitingExport
+            return
+        }
         do {
             try context.save()
+            categoriesAwaitingExport = awaitingExport
             log.info("Merged duplicates: \(mergedSnippets) snippets, moved \(movedSnippets), deleted \(deletedCategories) empty categories")
         } catch {
             log.error("Couldn't merge duplicates: \(error.localizedDescription, privacy: .public)")
         }
-        // Empty duplicates left behind by this pass go on the next one.
-        if movedSnippets > 0 { shared.scheduleMerge() }
+        // Categories emptied by this pass are deleted on a pass after the
+        // next successful export; handle(type:…) schedules it.
+    }
+
+    private static var categoriesAwaitingExport: [UUID: Date] {
+        get {
+            let stored = UserDefaults.standard.dictionary(forKey: awaitingExportKey) as? [String: Date] ?? [:]
+            return Dictionary(uniqueKeysWithValues: stored.compactMap { key, date in UUID(uuidString: key).map { ($0, date) } })
+        }
+        set {
+            UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.uuidString, $0.value) }),
+                                      forKey: awaitingExportKey)
+        }
     }
 
     private static func isOlder(_ a: Category, _ b: Category) -> Bool {
@@ -288,13 +345,24 @@ final class CloudSync {
         a.createdAt != b.createdAt ? a.createdAt < b.createdAt : (a.uuid?.uuidString ?? "") < (b.uuid?.uuidString ?? "")
     }
 
+    #if DEBUG
+    /// Demo library (`-DittoDemo`): show sync as on and just synced, without touching iCloud.
+    func showDemoStatus() {
+        status = .on
+        lastSynced = .now
+    }
+    #endif
+
     // MARK: Settings text
 
     var summary: String {
         switch status {
         case .turnedOff: "Off"
         case .checking: "Checking…"
-        case .on: lastError == nil ? "On" : "Not Syncing"
+        case .on:
+            if lastError != nil { "Not Syncing" }
+            else if let lastSynced { "Synced \(lastSynced.formatted(.relative(presentation: .named)))" }
+            else { "On" }
         case .noAccount: "Off"
         case .unavailable: "Unavailable"
         case .failed: "Off"
@@ -311,9 +379,7 @@ final class CloudSync {
             if let lastError {
                 return "Ditto couldn't reach iCloud and will try again. Changes stay on this device until then. (\(lastError))"
             }
-            let base = "Snippets and categories sync with Ditto on your other devices signed in to this Apple Account."
-            guard let lastSynced else { return base }
-            return base + " Last synced \(lastSynced.formatted(.relative(presentation: .named)))."
+            return "Snippets and categories sync with Ditto on your other devices signed in to this Apple Account."
         case .noAccount:
             return "Sign in to iCloud to sync snippets with your other devices. Until then they stay on this device."
         case .unavailable:

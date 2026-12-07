@@ -17,12 +17,27 @@ enum DemoLibrary {
         ProcessInfo.processInfo.arguments.contains("-DittoDemo")
     }
 
+    /// `-DittoDemoWidgets`: write the demo library into the real (empty) store
+    /// so Home Screen widgets, which read that store, can show it. Run with
+    /// iCloud sync off (`-iCloudSyncEnabled NO`) so nothing uploads.
+    static var seedsSharedStore: Bool {
+        ProcessInfo.processInfo.arguments.contains("-DittoDemoWidgets")
+    }
+
+    @MainActor
+    static func seedSharedStoreIfEmpty(_ context: ModelContext) {
+        guard seedsSharedStore, (try? context.fetchCount(FetchDescriptor<Snippet>())) == 0 else { return }
+        seed(context)
+        try? context.save()
+    }
+
     /// An in-memory, local-only container filled with the demo library.
     @MainActor
     static func makeContainer(schema: Schema) -> ModelContainer {
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try! ModelContainer(for: schema, configurations: config)
         seed(container.mainContext)
+        CloudSync.shared.showDemoStatus()
         return container
     }
 
@@ -76,7 +91,7 @@ enum DemoLibrary {
         ])
     ]
 
-    private static func seed(_ context: ModelContext) {
+    static func seed(_ context: ModelContext) {
         var snippetIndex = 0
         for (categoryIndex, entry) in library.enumerated() {
             let category = Category(name: entry.name, symbolName: entry.symbol, colorName: entry.color, sortIndex: categoryIndex)

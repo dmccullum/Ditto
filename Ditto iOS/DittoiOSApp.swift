@@ -16,7 +16,16 @@ struct DittoiOSApp: App {
         container.mainContext.undoManager = UndoManager()
         // Keep Spotlight and Siri's snippet vocabulary in sync with the library.
         Task { await Self.refreshSystemIndexes() }
+        // Changes imported from iCloud while the app runs (CloudSync posts
+        // once they settle) reach Spotlight and Siri without a relaunch.
+        Self.importObserver = NotificationCenter.default.addObserver(
+            forName: CloudSync.didImportChanges, object: nil, queue: .main
+        ) { _ in
+            Task { await Self.refreshSystemIndexes() }
+        }
     }
+
+    @MainActor private static var importObserver: (any NSObjectProtocol)?
 
     var body: some Scene {
         WindowGroup {

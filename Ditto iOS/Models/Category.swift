@@ -13,7 +13,11 @@ final class Category {
     var uuid: UUID? = nil
 
     /// Optional because CloudKit requires every relationship to be.
-    @Relationship(deleteRule: .cascade, inverse: \Snippet.category)
+    /// Nullify, not cascade: when a category deletion arrives from iCloud,
+    /// a snippet filed into it here that the other device never saw becomes
+    /// uncategorized instead of being deleted. Deleting a category in the
+    /// app deletes its snippets explicitly (ModelContext.deleteUndoably).
+    @Relationship(deleteRule: .nullify, inverse: \Snippet.category)
     var snippets: [Snippet]? = []
 
     init(

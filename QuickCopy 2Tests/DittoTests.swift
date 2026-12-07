@@ -348,4 +348,76 @@ private typealias Category = Ditto.Category
         #expect(a.uuid != b.uuid)
         #expect(Category(name: "C").uuid != nil)
     }
+
+    // MARK: Backup format (version 2)
+
+    @Test func backupRestoresIdentityHistoryAndSameNameCategories() throws {
+        var data = Data()
+        var ids: [UUID?] = []
+        var categoryIDs: [UUID?] = []
+        try withStore { context in
+            let a = Category(name: "Work", sortIndex: 0)
+            let b = Category(name: "Work", sortIndex: 1)
+            context.insert(a); context.insert(b)
+            let first = Snippet(title: "Sign-off", content: "Thanks", sortIndex: 0, category: a)
+            let second = Snippet(title: "Sign-off", content: "Thanks", sortIndex: 1, isPinned: true, category: b)
+            second.copyCount = 7
+            second.lastCopiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            context.insert(first); context.insert(second)
+            try context.save()
+            ids = [first.uuid, second.uuid]
+            categoryIDs = [a.uuid, b.uuid]
+            data = try exportDitto(snippets: [first, second], categories: [a, b])
+        }
+        try withStore { context in
+            try importDitto(data: data, into: context)
+            let snippets = try context.fetch(FetchDescriptor<Snippet>(sortBy: [SortDescriptor(\.sortIndex)]))
+            let categories = try context.fetch(FetchDescriptor<Category>())
+            #expect(categories.count == 2)
+            #expect(Set(categories.map(\.uuid)) == Set(categoryIDs))
+            #expect(snippets.map(\.uuid) == ids)
+            #expect(snippets[1].copyCount == 7)
+            #expect(snippets[1].isPinned)
+            #expect(snippets[1].lastCopiedAt == Date(timeIntervalSince1970: 1_700_000_000))
+            #expect(snippets[1].category?.uuid == categoryIDs[1])
+            #expect(snippets[0].category?.uuid == categoryIDs[0])
+            // Restoring the same backup again adds nothing.
+            try importDitto(data: data, into: context)
+            #expect(try context.fetchCount(FetchDescriptor<Snippet>()) == 2)
+        }
+    }
+
+    @Test func shareLinksStayNameOnly() throws {
+        try withStore { context in
+            let (category, snippets) = try seed(context)
+            let data = try exportDitto(snippets: snippets, categories: [category], asBackup: false)
+            let json = String(decoding: data, as: UTF8.self)
+            #expect(!json.contains("uuid"))
+            #expect(!json.contains("copyCount"))
+            #expect(json.contains("\"version\" : 1"))
+        }
+    }
+
+    @Test func backupIgnoresIdentityWhenAskedTo() throws {
+        try withStore { context in
+            let (category, snippets) = try seed(context)
+            let data = try exportDitto(snippets: snippets, categories: [category])
+            try withStore { other in
+                try importDitto(data: data, into: other, matchIdentity: false)
+                let restored = try other.fetch(FetchDescriptor<Snippet>())
+                #expect(restored.count == snippets.count)
+                #expect(Set(restored.map(\.uuid)).isDisjoint(with: Set(snippets.map(\.uuid))))
+            }
+        }
+    }
+
+    @Test func deletingACategoryDeletesItsSnippets() throws {
+        try withStore { context in
+            let (category, _) = try seed(context)
+            let before = try context.fetchCount(FetchDescriptor<Snippet>())
+            let inCategory = category.snippets?.count ?? 0
+            context.deleteUndoably(categories: [category], actionName: "Delete Category")
+            #expect(try context.fetchCount(FetchDescriptor<Snippet>()) == before - inCategory)
+        }
+    }
 }

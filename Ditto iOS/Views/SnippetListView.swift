@@ -184,10 +184,11 @@ struct SnippetListView: View {
                 global.append(snippet)
             }
         }
-        for (index, snippet) in global.enumerated() where snippet.sortIndex != index {
-            snippet.sortIndex = index
+        try? modelContext.changeUndoably(actionName: "Reorder Snippets") {
+            for (index, snippet) in global.enumerated() where snippet.sortIndex != index {
+                snippet.sortIndex = index
+            }
         }
-        try? modelContext.save()
     }
 
     // MARK: - Rows
@@ -308,8 +309,9 @@ struct SnippetListView: View {
     private func togglePin(_ snippet: Snippet) {
         // Just toggles the badge — pinning doesn't reorder the list, so
         // there's nothing to animate around the swipe dismissal.
-        snippet.isPinned.toggle()
-        try? modelContext.save()
+        try? modelContext.changeUndoably(actionName: snippet.isPinned ? "Unpin" : "Pin") {
+            snippet.isPinned.toggle()
+        }
     }
 
     private func delete(_ snippet: Snippet) {
@@ -326,8 +328,14 @@ struct SnippetListView: View {
             for other in allSnippets where other.sortIndex > snippet.sortIndex {
                 other.sortIndex += 1
             }
+            let siblings = allSnippets.filter {
+                $0.category == snippet.category && $0.content == snippet.content
+            }
+            let title = uniqueCopyName(snippet.title.isEmpty ? "Copy" : snippet.title + " Copy") { name in
+                siblings.contains { $0.title == name }
+            }
             let copy = Snippet(
-                title: snippet.title.isEmpty ? "" : snippet.title + " Copy",
+                title: title,
                 content: snippet.content,
                 sortIndex: snippet.sortIndex + 1,
                 isPinned: false,

@@ -22,8 +22,11 @@ enum DittoStore {
         if DemoLibrary.isEnabled { return DemoLibrary.makeContainer(schema: schema) }
         #endif
         // The store lives in the App Group container so widgets can read it.
-        SharedStore.migrateLegacyStoreIfNeeded()
         let syncEnabled = CloudSync.enabledSetting
+        if case .failed(let error) = SharedStore.migrateLegacyStoreIfNeeded(),
+           let legacy = openLegacyStore(schema: schema, syncEnabled: syncEnabled, error: error) {
+            return legacy
+        }
         if syncEnabled { CloudSync.backUpBeforeFirstSyncIfNeeded() }
         let cloudConfig = ModelConfiguration(
             url: SharedStore.storeURL,
@@ -58,6 +61,24 @@ enum DittoStore {
         WidgetSync.start()
         return container
     }()
+
+    /// Copying the library into the App Group container failed (e.g. the
+    /// disk is full). Open the old store where it is, without iCloud, so the
+    /// library is all there and edits go to it; the copy is retried at the
+    /// next launch. Creating a new store instead would leave the library
+    /// stranded, since migration only runs while no group store exists.
+    private static func openLegacyStore(schema: Schema, syncEnabled: Bool, error: any Error) -> ModelContainer? {
+        let config = ModelConfiguration(url: SharedStore.legacyStoreURL, cloudKitDatabase: .none)
+        guard let container = try? ModelContainer(for: schema, configurations: config) else { return nil }
+        backfillUUIDs(container.mainContext)
+        if syncEnabled {
+            CloudSync.shared.startLocal(container, reason: "Ditto couldn't move your library to its new location (\(error.localizedDescription)). Free up disk space and reopen Ditto to try again.")
+        } else {
+            CloudSync.shared.startDisabled(container)
+        }
+        WidgetSync.start()
+        return container
+    }
 
     /// True when running the in-memory demo library (`-DittoDemo`, Debug only).
     /// Used to keep demo content out of Spotlight and Shortcuts.

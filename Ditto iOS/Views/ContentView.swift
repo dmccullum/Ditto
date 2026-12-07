@@ -31,6 +31,8 @@ struct ContentView: View {
     @State private var isShowingSettings = false
     @State private var isManagingCategories = false
     @State private var banner: Banner?
+    /// iPhone: room for the title, left of the … button (screen width minus margins and button).
+    @State private var titleWidth: CGFloat = 260
 
     var body: some View {
         Group {
@@ -46,7 +48,9 @@ struct ContentView: View {
         }
         .overlay(alignment: .top) { bannerView }
         .sheet(isPresented: $isCreatingSnippet) {
-            SnippetEditorView(defaultCategory: selectedCategory)
+            SnippetEditorView(defaultCategory: selectedCategory) { snippet in
+                reveal(snippet)
+            }
         }
         .sheet(isPresented: $isCreatingCategory) {
             CategoryEditorView()
@@ -95,13 +99,14 @@ struct ContentView: View {
         }
     }
 
-    /// iPhone: one screen — a wordmark up top, the snippets, and the category
-    /// rail down the thumb side.
+    /// iPhone: one screen — the selected category as the title beside the … menu, the
+    /// snippets, and the category rail down the thumb side.
     private var compactLibrary: some View {
         library
-            .navigationTitle("Ditto")
+            .navigationTitle(selectionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = max(120, $0 - 104) }
             .overlay {
                 // Floats over the cards, stacked on the New Snippet button.
                 if !isSearchPresented {
@@ -113,26 +118,19 @@ struct ContentView: View {
             .animation(.snappy, value: isSearchPresented)
             .animation(.snappy, value: settings.railSide)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { wordmark }
-                    .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(selectionTitle)
+                        .font(.title.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: titleWidth, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                        .contentTransition(.opacity)
+                        .animation(.snappy, value: selectionTitle)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .primaryAction) { moreMenu }
             }
-    }
-
-    private var wordmark: some View {
-        HStack(spacing: 8) {
-            DittoGlyph()
-                .foregroundStyle(LinearGradient(
-                    colors: [Color(red: 0.00, green: 0.38, blue: 1.00),
-                             Color(red: 0.29, green: 0.77, blue: 0.77)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 26, height: 26)
-            Text("Ditto")
-                .font(.system(.title2, design: .rounded, weight: .bold))
-        }
-        .fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 
     private var moreMenu: some View {
@@ -204,6 +202,14 @@ struct ContentView: View {
         }
     }
 
+    /// After adding a snippet, show the list it landed in: its category, or
+    /// All when it has none, with search cleared.
+    private func reveal(_ snippet: Snippet) {
+        searchText = ""
+        isSearchPresented = false
+        selection = snippet.category.map { .category($0) } ?? .all
+    }
+
     private func show(_ message: String, symbol: String, tint: Color) {
         withAnimation(.bouncy) { banner = Banner(message: message, symbol: symbol, tint: tint) }
     }
@@ -261,7 +267,9 @@ struct ContentView: View {
     /// Duplicate a category and its snippets, then open the editor to rename.
     private func duplicateCategory(_ category: Category) {
         let nextCategoryIndex = (categories.map(\.sortIndex).max() ?? -1) + 1
-        let copy = Category(name: "\(category.name) copy",
+        let takenNames = Set(categories.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        let name = uniqueCopyName("\(category.name) copy") { takenNames.contains($0.lowercased()) }
+        let copy = Category(name: name,
                             symbolName: category.symbolName,
                             colorName: category.colorName,
                             sortIndex: nextCategoryIndex)
@@ -408,10 +416,11 @@ private struct LibrarySidebar: View, Equatable {
     private func moveCategories(from source: IndexSet, to destination: Int) {
         var ordered = categories
         ordered.move(fromOffsets: source, toOffset: destination)
-        for (index, category) in ordered.enumerated() where category.sortIndex != index {
-            category.sortIndex = index
+        try? modelContext.changeUndoably(actionName: "Reorder Categories") {
+            for (index, category) in ordered.enumerated() where category.sortIndex != index {
+                category.sortIndex = index
+            }
         }
-        try? modelContext.save()
     }
 }
 

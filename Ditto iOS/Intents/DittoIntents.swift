@@ -275,8 +275,8 @@ struct DittoShortcuts: AppShortcutsProvider {
 enum DittoSpotlight {
     /// Re-donate the whole library to Spotlight. Delete-then-index keeps
     /// removed snippets out, and a full pass is cheap at personal-library
-    /// scale. Runs at launch and after intent-driven creates; in-app edits
-    /// are picked up on the next launch.
+    /// scale. Runs at launch, when the app goes to the background, after
+    /// intent-driven creates, and after iCloud imports.
     @MainActor
     static func refresh() async {
         guard !DittoStore.isDemo else { return }

@@ -47,7 +47,7 @@ enum DittoIntents {
         context.withoutUndoRegistration {
             snippet.copyCount += 1
             snippet.lastCopiedAt = .now
-            try? context.save()
+            context.saveReportingErrors()
         }
     }
 }
@@ -308,7 +308,8 @@ enum DittoSpotlight {
 }
 
 /// Keeps Spotlight and the Shortcuts snippet vocabulary current: once at
-/// launch, then after the app saves or loses focus, once things settle —
+/// launch, then after the app saves, imports changes from iCloud, or loses
+/// focus, once things settle —
 /// the same way WidgetSync reloads widgets.
 @MainActor
 enum SystemIndexSync {
@@ -318,9 +319,9 @@ enum SystemIndexSync {
     static func start() {
         guard observers.isEmpty else { return }
         Task { await refresh() }
-        // Saves cover in-app edits; losing focus also catches changes that
-        // arrived through iCloud while Ditto was open.
-        for name in [ModelContext.didSave, NSApplication.didResignActiveNotification] {
+        // Saves cover in-app edits, CloudSync's notice covers changes that
+        // arrived through iCloud, and losing focus catches anything else.
+        for name in [ModelContext.didSave, CloudSync.didImportChanges, NSApplication.didResignActiveNotification] {
             observers.append(NotificationCenter.default.addObserver(
                 forName: name, object: nil, queue: .main
             ) { _ in

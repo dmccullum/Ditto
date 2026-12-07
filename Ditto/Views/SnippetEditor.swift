@@ -24,8 +24,20 @@ struct SnippetEditor: View {
     @State private var title = ""
     @State private var content = ""
     @State private var selectedCategory: Category?
+    @State private var saveError: String?
+    /// The snippet's values when the editor opened. Saving writes only the
+    /// fields that differ from these, so a field changed on another device
+    /// while the editor was open keeps its newer value.
+    @State private var original: Original?
 
-    private enum Field { case content, name }
+    private struct Original {
+        let uuid: UUID?
+        let title: String
+        let content: String
+        let categoryID: UUID?
+    }
+
+    private enum Field { case content, name, category }
     @FocusState private var focus: Field?
 
     private var isEditing: Bool { snippet != nil }
@@ -60,9 +72,14 @@ struct SnippetEditor: View {
                             .strokeBorder(.quaternary)
                     )
                     .focused($focus, equals: .content)
-                    // TextEditor would insert a literal tab; cycle focus instead.
-                    .onKeyPress(.tab) {
-                        focus = .name
+                    // TextEditor would insert a literal tab; move focus instead.
+                    // Tab goes on to Category when Keyboard Navigation lets
+                    // pop-up buttons take focus, else wraps to Name.
+                    // Shift-Tab goes back to Name; it can arrive as Tab with
+                    // Shift held or as a backtab character.
+                    .onKeyPress(keys: [.tab, KeyEquivalent("\u{19}")]) { press in
+                        let forward = press.key == .tab && !press.modifiers.contains(.shift)
+                        focus = forward && NSApp.isFullKeyboardAccessEnabled ? .category : .name
                         return .handled
                     }
             }
@@ -77,6 +94,7 @@ struct SnippetEditor: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .focused($focus, equals: .category)
             }
 
             Spacer(minLength: 0)
@@ -96,6 +114,14 @@ struct SnippetEditor: View {
         // Cursor starts in Name (the first field); Tab drops into Content.
         .defaultFocus($focus, .name)
         .onAppear(perform: loadInitialValues)
+        .alert("Couldn't save the snippet", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "")
+        }
     }
 
     /// A left-aligned labelled field, optional trailing label (e.g. char count).
@@ -127,6 +153,8 @@ struct SnippetEditor: View {
             title = snippet.title
             content = snippet.content
             selectedCategory = snippet.category
+            original = Original(uuid: snippet.uuid, title: snippet.title,
+                                content: snippet.content, categoryID: snippet.category?.uuid)
         } else {
             content = defaultContent
             selectedCategory = defaultCategory
@@ -137,19 +165,40 @@ struct SnippetEditor: View {
         let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedContent.isEmpty else { return }
 
-        if let snippet {
-            snippet.title = title
-            snippet.content = content
-            snippet.category = selectedCategory
-            modelContext.undoManager?.setActionName("Edit Snippet")
-        } else {
-            modelContext.insertUndoably(actionName: "New Snippet") {
-                modelContext.insert(Snippet(title: title, content: content,
-                                            sortIndex: Snippet.topSortIndex(in: modelContext),
-                                            category: selectedCategory))
+        if snippet != nil {
+            guard let original, let current = currentRow(original.uuid) else {
+                saveError = "This snippet was deleted, possibly on another device. Copy your text before closing the editor."
+                return
             }
+            // changeUndoably saves, and reports a failed save itself.
+            let saved = modelContext.changeUndoably(actionName: "Edit Snippet") {
+                if title != original.title { current.title = title }
+                if content != original.content { current.content = content }
+                if selectedCategory?.uuid != original.categoryID { current.category = selectedCategory }
+            }
+            if saved { dismiss() }
+            return
         }
-        try? modelContext.save()
+        modelContext.insertUndoably(actionName: "New Snippet") {
+            modelContext.insert(Snippet(title: title, content: content,
+                                        sortIndex: Snippet.topSortIndex(in: modelContext),
+                                        category: selectedCategory))
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            saveError = error.localizedDescription
+            return
+        }
         dismiss()
+    }
+
+    /// The row with this UUID as it is now, after any iCloud changes that
+    /// arrived while the editor was open; nil if it was deleted.
+    private func currentRow(_ uuid: UUID?) -> Snippet? {
+        guard let uuid else { return snippet }
+        var descriptor = FetchDescriptor<Snippet>(predicate: #Predicate { $0.uuid == uuid })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }

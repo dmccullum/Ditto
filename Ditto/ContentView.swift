@@ -269,7 +269,9 @@ struct ContentView: View {
                     .map { DraggedSnippet(id: id, content: $0.content) }
             }
         }
-        .dragContainerSelection(Array(selectedSnippetIDs))
+        // Only selected cards on screen: one hidden in a collapsed group
+        // isn't visibly selected, so it mustn't ride along.
+        .dragContainerSelection(onScreen.map(\.persistentModelID).filter(selectedSnippetIDs.contains))
         .onDragSessionUpdated(trackDrag)
         .focusable()
         .focusEffectDisabled()
@@ -429,6 +431,7 @@ struct ContentView: View {
             allTargetsPinned: actsOnSelection ? summary.allPinned : snippet.isPinned,
             onClick: { click(snippet) },
             onCopy: { copy(actionTargets(for: snippet)) },
+            onCopyThis: { copy([snippet]) },
             onEdit: { editingSnippet = snippet },
             onDuplicate: { duplicate(snippet) },
             onCopyShareLink: { copyShareLink(for: snippet) },
@@ -926,7 +929,7 @@ struct ContentView: View {
                 snippet.copyCount += 1
                 snippet.lastCopiedAt = .now
             }
-            try? modelContext.save()
+            modelContext.saveReportingErrors()
         }
 
         let ids = Set(snippets.map(\.persistentModelID))
@@ -939,9 +942,9 @@ struct ContentView: View {
 
     private func togglePin(_ snippets: [Snippet]) {
         let pin = !snippets.allSatisfy(\.isPinned)
-        for snippet in snippets { snippet.isPinned = pin }
-        modelContext.undoManager?.setActionName(pin ? "Pin" : "Unpin")
-        try? modelContext.save()
+        modelContext.changeUndoably(actionName: pin ? "Pin" : "Unpin") {
+            for snippet in snippets { snippet.isPinned = pin }
+        }
     }
 
     /// Delete as one undoable step, then select the next card, as Finder does.
@@ -995,8 +998,14 @@ struct ContentView: View {
             for other in allSnippets where other.sortIndex > snippet.sortIndex {
                 other.sortIndex += 1
             }
+            let siblings = allSnippets.filter {
+                $0.category == snippet.category && $0.content == snippet.content
+            }
+            let title = uniqueCopyName(snippet.title.isEmpty ? "Copy" : snippet.title + " Copy") { name in
+                siblings.contains { $0.title == name }
+            }
             let copy = Snippet(
-                title: snippet.title.isEmpty ? "" : snippet.title + " Copy",
+                title: title,
                 content: snippet.content,
                 sortIndex: snippet.sortIndex + 1,
                 isPinned: false,
@@ -1010,7 +1019,9 @@ struct ContentView: View {
     /// copy can be renamed right away.
     private func duplicateCategory(_ category: Category) {
         let nextCategoryIndex = (categories.map(\.sortIndex).max() ?? -1) + 1
-        let copy = Category(name: "\(category.name) copy",
+        let takenNames = Set(categories.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        let name = uniqueCopyName("\(category.name) copy") { takenNames.contains($0.lowercased()) }
+        let copy = Category(name: name,
                             symbolName: category.symbolName,
                             colorName: category.colorName,
                             sortIndex: nextCategoryIndex)
@@ -1056,6 +1067,7 @@ struct ContentView: View {
         // the +1; moving earlier inserts at the target. This makes dragging
         // down/right behave the same as up/left.
         ordered.move(fromOffsets: moving, toOffset: to > from ? to + 1 : to)
+        guard Self.keepsPinnedFirst(ordered) else { return }
 
         withAnimation(.snappy(duration: 0.18)) {
             displayOrder = ordered
@@ -1079,7 +1091,16 @@ struct ContentView: View {
         let index = target.flatMap { id in ordered.firstIndex { $0.persistentModelID == id } }
             ?? ordered.endIndex
         ordered.insert(contentsOf: moving, at: index)
+        guard Self.keepsPinnedFirst(ordered) else { return }
         withAnimation(.snappy(duration: 0.18)) { saveOrder(ordered) }
+    }
+
+    /// Pinned cards always sort above unpinned ones, so a drop that puts a
+    /// pinned card below an unpinned one (or the reverse) would snap back on
+    /// screen yet change the saved order. Such drops are refused.
+    private static func keepsPinnedFirst(_ snippets: [Snippet]) -> Bool {
+        guard let firstUnpinned = snippets.firstIndex(where: { !$0.isPinned }) else { return true }
+        return !snippets[firstUnpinned...].contains(where: \.isPinned)
     }
 
     /// Write the shown order into `sortIndex`, keeping the slots of any
@@ -1097,21 +1118,22 @@ struct ContentView: View {
             }
         }
 
-        for (index, snippet) in newGlobal.enumerated() where snippet.sortIndex != index {
-            snippet.sortIndex = index
+        modelContext.changeUndoably(actionName: "Reorder Snippets") {
+            for (index, snippet) in newGlobal.enumerated() where snippet.sortIndex != index {
+                snippet.sortIndex = index
+            }
         }
-        modelContext.undoManager?.setActionName("Reorder Snippets")
-        try? modelContext.save()
     }
 
     /// Reassign dragged snippets' category (nil = uncategorized).
     private func refile(_ ids: [PersistentIdentifier], to category: Category?) {
-        for id in Set(ids) {
-            (modelContext.model(for: id) as? Snippet)?.category = category
+        modelContext.changeUndoably(
+            actionName: "Move to \(category.map { "“\($0.name)”" } ?? "Uncategorized")"
+        ) {
+            for id in Set(ids) {
+                (modelContext.model(for: id) as? Snippet)?.category = category
+            }
         }
-        modelContext.undoManager?.setActionName(
-            "Move to \(category.map { "“\($0.name)”" } ?? "Uncategorized")")
-        try? modelContext.save()
         draggedSnippetIDs = []
     }
 
@@ -1322,11 +1344,11 @@ private struct LibrarySidebar: View, Equatable {
     private func moveCategories(from source: IndexSet, to destination: Int) {
         var ordered = categories
         ordered.move(fromOffsets: source, toOffset: destination)
-        for (index, category) in ordered.enumerated() where category.sortIndex != index {
-            category.sortIndex = index
+        modelContext.changeUndoably(actionName: "Reorder Categories") {
+            for (index, category) in ordered.enumerated() where category.sortIndex != index {
+                category.sortIndex = index
+            }
         }
-        modelContext.undoManager?.setActionName("Reorder Categories")
-        try? modelContext.save()
     }
 }
 

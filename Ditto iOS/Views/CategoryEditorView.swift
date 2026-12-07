@@ -13,10 +13,26 @@ struct CategoryEditorView: View {
     @State private var colorName = "blue"
     @State private var isConfirmingDelete: Category?
     @FocusState private var nameFocused: Bool
+    /// The category's values when the editor opened. Saving writes only the
+    /// fields that differ from these, so a field changed on another device
+    /// while the editor was open keeps its newer value.
+    @State private var original: (uuid: UUID?, name: String, symbolName: String, colorName: String)?
 
     private var isEditing: Bool { category != nil }
     private var accent: Color { SnippetColor.color(for: colorName) }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Another category with this name, ignoring case and surrounding spaces.
+    /// Names that differ only by case read as the same category, so they’re
+    /// turned away here.
+    private var namesake: Category? {
+        let key = trimmedName.lowercased()
+        guard !key.isEmpty else { return nil }
+        return allCategories.first {
+            $0.persistentModelID != category?.persistentModelID
+                && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key
+        }
+    }
     private let columns = [GridItem(.adaptive(minimum: 44), spacing: 10)]
 
     var body: some View {
@@ -28,10 +44,17 @@ struct CategoryEditorView: View {
                         .listRowBackground(Color.clear)
                 }
 
-                Section("Name") {
+                Section {
                     TextField("e.g. Hashtags", text: $name)
                         .focused($nameFocused)
                         .submitLabel(.done)
+                } header: {
+                    Text("Name")
+                } footer: {
+                    if let namesake {
+                        Text("There’s already a category named “\(namesake.name)”.")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 Section("Color") {
@@ -70,7 +93,7 @@ struct CategoryEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "Save" : "Add", role: .confirm) { save() }
-                        .disabled(trimmedName.isEmpty)
+                        .disabled(trimmedName.isEmpty || namesake != nil)
                 }
             }
             .confirmDeletion(of: $isConfirmingDelete) { target in
@@ -84,6 +107,7 @@ struct CategoryEditorView: View {
                     name = category.name
                     symbolName = category.symbolName
                     colorName = category.colorName
+                    original = (category.uuid, category.name, category.symbolName, category.colorName)
                 } else {
                     colorName = freshColor
                     nameFocused = true
@@ -165,11 +189,18 @@ struct CategoryEditorView: View {
     }
 
     private func save() {
-        guard !trimmedName.isEmpty else { return }
-        if let category {
-            category.name = trimmedName
-            category.symbolName = symbolName
-            category.colorName = colorName
+        guard !trimmedName.isEmpty, namesake == nil else { return }
+        if category != nil {
+            // The row as it is now; gone if it was deleted on another device.
+            guard let original, let current = currentRow(original.uuid) else {
+                dismiss()
+                return
+            }
+            try? modelContext.changeUndoably(actionName: "Edit Category") {
+                if trimmedName != original.name { current.name = trimmedName }
+                if symbolName != original.symbolName { current.symbolName = symbolName }
+                if colorName != original.colorName { current.colorName = colorName }
+            }
         } else {
             let nextIndex = (allCategories.map(\.sortIndex).max() ?? -1) + 1
             modelContext.insertUndoably(actionName: "New Category") {
@@ -179,5 +210,12 @@ struct CategoryEditorView: View {
         }
         try? modelContext.save()
         dismiss()
+    }
+
+    private func currentRow(_ uuid: UUID?) -> Category? {
+        guard let uuid else { return category }
+        var descriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.uuid == uuid })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }
