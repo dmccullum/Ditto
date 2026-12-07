@@ -105,7 +105,7 @@ enum SnippetURL {
               let encoded = components.queryItems?.first(where: { $0.name == "data" })?.value,
               let data = decodeBase64URL(encoded) else { return false }
         do {
-            try importDitto(data: data, into: context, keepCategories: keepCategories)
+            try importDitto(data: data, into: context, keepCategories: keepCategories, matchIdentity: false)
             return true
         } catch {
             return false
