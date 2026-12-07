@@ -1067,6 +1067,7 @@ struct ContentView: View {
         // the +1; moving earlier inserts at the target. This makes dragging
         // down/right behave the same as up/left.
         ordered.move(fromOffsets: moving, toOffset: to > from ? to + 1 : to)
+        guard Self.keepsPinnedFirst(ordered) else { return }
 
         withAnimation(.snappy(duration: 0.18)) {
             displayOrder = ordered
@@ -1090,7 +1091,16 @@ struct ContentView: View {
         let index = target.flatMap { id in ordered.firstIndex { $0.persistentModelID == id } }
             ?? ordered.endIndex
         ordered.insert(contentsOf: moving, at: index)
+        guard Self.keepsPinnedFirst(ordered) else { return }
         withAnimation(.snappy(duration: 0.18)) { saveOrder(ordered) }
+    }
+
+    /// Pinned cards always sort above unpinned ones, so a drop that puts a
+    /// pinned card below an unpinned one (or the reverse) would snap back on
+    /// screen yet change the saved order. Such drops are refused.
+    private static func keepsPinnedFirst(_ snippets: [Snippet]) -> Bool {
+        guard let firstUnpinned = snippets.firstIndex(where: { !$0.isPinned }) else { return true }
+        return !snippets[firstUnpinned...].contains(where: \.isPinned)
     }
 
     /// Write the shown order into `sortIndex`, keeping the slots of any
