@@ -429,6 +429,7 @@ struct ContentView: View {
             allTargetsPinned: actsOnSelection ? summary.allPinned : snippet.isPinned,
             onClick: { click(snippet) },
             onCopy: { copy(actionTargets(for: snippet)) },
+            onCopyThis: { copy([snippet]) },
             onEdit: { editingSnippet = snippet },
             onDuplicate: { duplicate(snippet) },
             onCopyShareLink: { copyShareLink(for: snippet) },

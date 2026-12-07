@@ -36,7 +36,10 @@ struct SnippetCard: View, Equatable {
     var actionCount = 1
     var allTargetsPinned = false
     var onClick: () -> Void
+    /// Copies the context menu's targets (the selection, when in it).
     var onCopy: () -> Void
+    /// Copies this snippet alone, for the preview, which shows only it.
+    var onCopyThis: () -> Void
     var onEdit: () -> Void
     var onDuplicate: () -> Void
     var onCopyShareLink: () -> Void
@@ -172,7 +175,7 @@ struct SnippetCard: View, Equatable {
         .popover(isPresented: previewBinding, arrowEdge: .bottom) {
             SnippetPreview(
                 snippet: snippet,
-                onCopy: { setShowingPreview(false); onCopy() },
+                onCopy: { setShowingPreview(false); onCopyThis() },
                 onEdit: { setShowingPreview(false); onEdit() }
             )
         }
