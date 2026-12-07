@@ -26,7 +26,7 @@ struct SnippetEditor: View {
     @State private var selectedCategory: Category?
     @State private var saveError: String?
 
-    private enum Field { case content, name }
+    private enum Field { case content, name, category }
     @FocusState private var focus: Field?
 
     private var isEditing: Bool { snippet != nil }
@@ -61,9 +61,14 @@ struct SnippetEditor: View {
                             .strokeBorder(.quaternary)
                     )
                     .focused($focus, equals: .content)
-                    // TextEditor would insert a literal tab; cycle focus instead.
-                    .onKeyPress(.tab) {
-                        focus = .name
+                    // TextEditor would insert a literal tab; move focus instead.
+                    // Tab goes on to Category when Keyboard Navigation lets
+                    // pop-up buttons take focus, else wraps to Name.
+                    // Shift-Tab goes back to Name; it can arrive as Tab with
+                    // Shift held or as a backtab character.
+                    .onKeyPress(keys: [.tab, KeyEquivalent("\u{19}")]) { press in
+                        let forward = press.key == .tab && !press.modifiers.contains(.shift)
+                        focus = forward && NSApp.isFullKeyboardAccessEnabled ? .category : .name
                         return .handled
                     }
             }
@@ -78,6 +83,7 @@ struct SnippetEditor: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .focused($focus, equals: .category)
             }
 
             Spacer(minLength: 0)
