@@ -23,6 +23,18 @@ struct CategoryEditor: View {
     private var isEditing: Bool { category != nil }
     private var accent: Color { SnippetColor.color(for: colorName) }
 
+    /// Another category with this name, ignoring case and surrounding spaces.
+    /// Names that differ only by case read as the same category, so they’re
+    /// turned away here.
+    private var namesake: Category? {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return nil }
+        return allCategories.first {
+            $0.persistentModelID != category?.persistentModelID
+                && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key
+        }
+    }
+
     private let columns = [GridItem(.adaptive(minimum: 44), spacing: 8)]
 
     var body: some View {
@@ -39,6 +51,11 @@ struct CategoryEditor: View {
                         ) { EmptyView() }
                         .multilineTextAlignment(.leading)
                         .focused($nameFocused)
+                    }
+                    if let namesake {
+                        Text("There’s already a category named “\(namesake.name)”.")
+                            .font(.callout)
+                            .foregroundStyle(.red)
                     }
                 }
 
@@ -94,7 +111,7 @@ struct CategoryEditor: View {
                 Button(isEditing ? "Save" : "Add") { save() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || namesake != nil)
             }
             .padding()
         }
@@ -125,7 +142,7 @@ struct CategoryEditor: View {
 
     private func save() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, namesake == nil else { return }
 
         if let category {
             let saved = modelContext.changeUndoably(actionName: "Edit Category") {

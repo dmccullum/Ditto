@@ -17,6 +17,18 @@ struct CategoryEditorView: View {
     private var isEditing: Bool { category != nil }
     private var accent: Color { SnippetColor.color(for: colorName) }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Another category with this name, ignoring case and surrounding spaces.
+    /// Names that differ only by case read as the same category, so they’re
+    /// turned away here.
+    private var namesake: Category? {
+        let key = trimmedName.lowercased()
+        guard !key.isEmpty else { return nil }
+        return allCategories.first {
+            $0.persistentModelID != category?.persistentModelID
+                && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key
+        }
+    }
     private let columns = [GridItem(.adaptive(minimum: 44), spacing: 10)]
 
     var body: some View {
@@ -28,10 +40,17 @@ struct CategoryEditorView: View {
                         .listRowBackground(Color.clear)
                 }
 
-                Section("Name") {
+                Section {
                     TextField("e.g. Hashtags", text: $name)
                         .focused($nameFocused)
                         .submitLabel(.done)
+                } header: {
+                    Text("Name")
+                } footer: {
+                    if let namesake {
+                        Text("There’s already a category named “\(namesake.name)”.")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 Section("Color") {
@@ -70,7 +89,7 @@ struct CategoryEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "Save" : "Add", role: .confirm) { save() }
-                        .disabled(trimmedName.isEmpty)
+                        .disabled(trimmedName.isEmpty || namesake != nil)
                 }
             }
             .confirmDeletion(of: $isConfirmingDelete) { target in
@@ -165,7 +184,7 @@ struct CategoryEditorView: View {
     }
 
     private func save() {
-        guard !trimmedName.isEmpty else { return }
+        guard !trimmedName.isEmpty, namesake == nil else { return }
         if let category {
             try? modelContext.changeUndoably(actionName: "Edit Category") {
                 category.name = trimmedName

@@ -232,7 +232,9 @@ final class CloudSync {
         var keepers: [String: Category] = [:]
         var movedSnippets = 0, deletedCategories = 0
         for category in categories {
-            let key = category.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            // Exact names only: "Projects" and "projects" can be two
+            // categories someone made on purpose.
+            let key = category.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !key.isEmpty else { continue }
             guard let keeper = keepers[key] else {
                 keepers[key] = category
