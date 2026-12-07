@@ -267,7 +267,9 @@ struct ContentView: View {
     /// Duplicate a category and its snippets, then open the editor to rename.
     private func duplicateCategory(_ category: Category) {
         let nextCategoryIndex = (categories.map(\.sortIndex).max() ?? -1) + 1
-        let copy = Category(name: "\(category.name) copy",
+        let takenNames = Set(categories.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        let name = uniqueCopyName("\(category.name) copy") { takenNames.contains($0.lowercased()) }
+        let copy = Category(name: name,
                             symbolName: category.symbolName,
                             colorName: category.colorName,
                             sortIndex: nextCategoryIndex)

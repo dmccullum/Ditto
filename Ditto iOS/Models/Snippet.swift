@@ -67,3 +67,14 @@ final class Snippet {
         return lowest - 1
     }
 }
+
+/// A Finder-style name for a duplicate: `base`, then "base 2", "base 3", ...
+/// until `isTaken` is false. CloudSync.mergeDuplicates merges snippets with
+/// the same title, text and category, and categories with the same name, so a
+/// copy needs a name nothing else has or the next sync merges it away.
+func uniqueCopyName(_ base: String, isTaken: (String) -> Bool) -> String {
+    guard isTaken(base) else { return base }
+    var n = 2
+    while isTaken("\(base) \(n)") { n += 1 }
+    return "\(base) \(n)"
+}

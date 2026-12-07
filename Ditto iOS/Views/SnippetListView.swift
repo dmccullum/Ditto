@@ -326,8 +326,14 @@ struct SnippetListView: View {
             for other in allSnippets where other.sortIndex > snippet.sortIndex {
                 other.sortIndex += 1
             }
+            let siblings = allSnippets.filter {
+                $0.category == snippet.category && $0.content == snippet.content
+            }
+            let title = uniqueCopyName(snippet.title.isEmpty ? "Copy" : snippet.title + " Copy") { name in
+                siblings.contains { $0.title == name }
+            }
             let copy = Snippet(
-                title: snippet.title.isEmpty ? "" : snippet.title + " Copy",
+                title: title,
                 content: snippet.content,
                 sortIndex: snippet.sortIndex + 1,
                 isPinned: false,

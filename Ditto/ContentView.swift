@@ -995,8 +995,14 @@ struct ContentView: View {
             for other in allSnippets where other.sortIndex > snippet.sortIndex {
                 other.sortIndex += 1
             }
+            let siblings = allSnippets.filter {
+                $0.category == snippet.category && $0.content == snippet.content
+            }
+            let title = uniqueCopyName(snippet.title.isEmpty ? "Copy" : snippet.title + " Copy") { name in
+                siblings.contains { $0.title == name }
+            }
             let copy = Snippet(
-                title: snippet.title.isEmpty ? "" : snippet.title + " Copy",
+                title: title,
                 content: snippet.content,
                 sortIndex: snippet.sortIndex + 1,
                 isPinned: false,
@@ -1010,7 +1016,9 @@ struct ContentView: View {
     /// copy can be renamed right away.
     private func duplicateCategory(_ category: Category) {
         let nextCategoryIndex = (categories.map(\.sortIndex).max() ?? -1) + 1
-        let copy = Category(name: "\(category.name) copy",
+        let takenNames = Set(categories.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        let name = uniqueCopyName("\(category.name) copy") { takenNames.contains($0.lowercased()) }
+        let copy = Category(name: name,
                             symbolName: category.symbolName,
                             colorName: category.colorName,
                             sortIndex: nextCategoryIndex)
