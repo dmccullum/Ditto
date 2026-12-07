@@ -39,18 +39,32 @@ enum SharedStore {
     /// Where versions before the widgets kept the store.
     private static var legacyDirectory: URL { URL.applicationSupportDirectory }
 
+    /// The store from before the App Group move. DittoStore opens it in
+    /// place when copying it into the group container failed.
+    static var legacyStoreURL: URL { legacyDirectory.appending(path: storeFiles[0]) }
+
+    enum LegacyMigration {
+        /// No legacy store, or the group store already exists.
+        case notNeeded
+        case migrated
+        /// The copy failed. The group store wasn't created, so the next
+        /// launch tries again; until then the legacy store must be used, or
+        /// an empty store would take its place for good.
+        case failed(any Error)
+    }
+
     /// Copy a store from before the App Group move into the group container.
     /// Runs once, before the container opens; the originals stay where they
     /// were as a backup. Each file is copied under a temporary name and then
     /// renamed, sidecars first, so an interrupted copy never leaves a partial
     /// `default.store` behind — the next launch simply tries again.
-    static func migrateLegacyStoreIfNeeded() {
+    static func migrateLegacyStoreIfNeeded() -> LegacyMigration {
         let fileManager = FileManager.default
         let target = directory
         guard target.standardizedFileURL != legacyDirectory.standardizedFileURL,
               !storeExists,
-              fileManager.fileExists(atPath: legacyDirectory.appending(path: storeFiles[0]).path(percentEncoded: false))
-        else { return }
+              fileManager.fileExists(atPath: legacyStoreURL.path(percentEncoded: false))
+        else { return .notNeeded }
 
         do {
             try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
@@ -64,12 +78,14 @@ enum SharedStore {
                 try fileManager.copyItem(at: source, to: staged)
                 try fileManager.moveItem(at: staged, to: destination)
             }
+            return .migrated
         } catch {
             // Leave no half-copied sidecars next to a missing store.
             for name in storeFiles {
                 try? fileManager.removeItem(at: target.appending(path: name))
                 try? fileManager.removeItem(at: target.appending(path: name + ".migrating"))
             }
+            return .failed(error)
         }
     }
 }
