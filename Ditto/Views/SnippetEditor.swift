@@ -25,6 +25,17 @@ struct SnippetEditor: View {
     @State private var content = ""
     @State private var selectedCategory: Category?
     @State private var saveError: String?
+    /// The snippet's values when the editor opened. Saving writes only the
+    /// fields that differ from these, so a field changed on another device
+    /// while the editor was open keeps its newer value.
+    @State private var original: Original?
+
+    private struct Original {
+        let uuid: UUID?
+        let title: String
+        let content: String
+        let categoryID: UUID?
+    }
 
     private enum Field { case content, name, category }
     @FocusState private var focus: Field?
@@ -142,6 +153,8 @@ struct SnippetEditor: View {
             title = snippet.title
             content = snippet.content
             selectedCategory = snippet.category
+            original = Original(uuid: snippet.uuid, title: snippet.title,
+                                content: snippet.content, categoryID: snippet.category?.uuid)
         } else {
             content = defaultContent
             selectedCategory = defaultCategory
@@ -152,12 +165,16 @@ struct SnippetEditor: View {
         let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedContent.isEmpty else { return }
 
-        if let snippet {
+        if snippet != nil {
+            guard let original, let current = currentRow(original.uuid) else {
+                saveError = "This snippet was deleted, possibly on another device. Copy your text before closing the editor."
+                return
+            }
             // changeUndoably saves, and reports a failed save itself.
             let saved = modelContext.changeUndoably(actionName: "Edit Snippet") {
-                snippet.title = title
-                snippet.content = content
-                snippet.category = selectedCategory
+                if title != original.title { current.title = title }
+                if content != original.content { current.content = content }
+                if selectedCategory?.uuid != original.categoryID { current.category = selectedCategory }
             }
             if saved { dismiss() }
             return
@@ -174,5 +191,14 @@ struct SnippetEditor: View {
             return
         }
         dismiss()
+    }
+
+    /// The row with this UUID as it is now, after any iCloud changes that
+    /// arrived while the editor was open; nil if it was deleted.
+    private func currentRow(_ uuid: UUID?) -> Snippet? {
+        guard let uuid else { return snippet }
+        var descriptor = FetchDescriptor<Snippet>(predicate: #Predicate { $0.uuid == uuid })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }

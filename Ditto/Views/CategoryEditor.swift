@@ -19,6 +19,10 @@ struct CategoryEditor: View {
     @State private var symbolName = "tag.fill"
     @State private var colorName = "blue"
     @FocusState private var nameFocused: Bool
+    /// The category's values when the editor opened. Saving writes only the
+    /// fields that differ from these, so a field changed on another device
+    /// while the editor was open keeps its newer value.
+    @State private var original: (uuid: UUID?, name: String, symbolName: String, colorName: String)?
 
     private var isEditing: Bool { category != nil }
     private var accent: Color { SnippetColor.color(for: colorName) }
@@ -129,6 +133,7 @@ struct CategoryEditor: View {
         name = category.name
         symbolName = category.symbolName
         colorName = category.colorName
+        original = (category.uuid, category.name, category.symbolName, category.colorName)
     }
 
     /// New categories start on a color the library isn't using yet, so a
@@ -144,11 +149,16 @@ struct CategoryEditor: View {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, namesake == nil else { return }
 
-        if let category {
+        if category != nil {
+            // The row as it is now; gone if it was deleted on another device.
+            guard let original, let current = currentRow(original.uuid) else {
+                dismiss()
+                return
+            }
             let saved = modelContext.changeUndoably(actionName: "Edit Category") {
-                category.name = trimmed
-                category.symbolName = symbolName
-                category.colorName = colorName
+                if trimmed != original.name { current.name = trimmed }
+                if symbolName != original.symbolName { current.symbolName = symbolName }
+                if colorName != original.colorName { current.colorName = colorName }
             }
             guard saved else { return }
         } else {
@@ -160,5 +170,12 @@ struct CategoryEditor: View {
             guard modelContext.saveReportingErrors() else { return }
         }
         dismiss()
+    }
+
+    private func currentRow(_ uuid: UUID?) -> Category? {
+        guard let uuid else { return category }
+        var descriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.uuid == uuid })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }

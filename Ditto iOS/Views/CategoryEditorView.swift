@@ -13,6 +13,10 @@ struct CategoryEditorView: View {
     @State private var colorName = "blue"
     @State private var isConfirmingDelete: Category?
     @FocusState private var nameFocused: Bool
+    /// The category's values when the editor opened. Saving writes only the
+    /// fields that differ from these, so a field changed on another device
+    /// while the editor was open keeps its newer value.
+    @State private var original: (uuid: UUID?, name: String, symbolName: String, colorName: String)?
 
     private var isEditing: Bool { category != nil }
     private var accent: Color { SnippetColor.color(for: colorName) }
@@ -103,6 +107,7 @@ struct CategoryEditorView: View {
                     name = category.name
                     symbolName = category.symbolName
                     colorName = category.colorName
+                    original = (category.uuid, category.name, category.symbolName, category.colorName)
                 } else {
                     colorName = freshColor
                     nameFocused = true
@@ -185,11 +190,16 @@ struct CategoryEditorView: View {
 
     private func save() {
         guard !trimmedName.isEmpty, namesake == nil else { return }
-        if let category {
+        if category != nil {
+            // The row as it is now; gone if it was deleted on another device.
+            guard let original, let current = currentRow(original.uuid) else {
+                dismiss()
+                return
+            }
             try? modelContext.changeUndoably(actionName: "Edit Category") {
-                category.name = trimmedName
-                category.symbolName = symbolName
-                category.colorName = colorName
+                if trimmedName != original.name { current.name = trimmedName }
+                if symbolName != original.symbolName { current.symbolName = symbolName }
+                if colorName != original.colorName { current.colorName = colorName }
             }
         } else {
             let nextIndex = (allCategories.map(\.sortIndex).max() ?? -1) + 1
@@ -200,5 +210,12 @@ struct CategoryEditorView: View {
         }
         try? modelContext.save()
         dismiss()
+    }
+
+    private func currentRow(_ uuid: UUID?) -> Category? {
+        guard let uuid else { return category }
+        var descriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.uuid == uuid })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }
