@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://apps.danielm.cc/ditto/ditto-window.webp">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -72,7 +72,7 @@
 
     <section class="try" aria-labelledby="try-title">
       <h2 id="try-title">Click a card to copy its text</h2>
-      <p class="sub">These work just like the cards in the app: the chip counts characters, and a click puts the text on your clipboard.</p>
+      <p class="sub">These six work like the cards in the app: the chip counts characters, and a click puts the text on your clipboard.</p>
       <div class="demo-wrap">
       <div class="cards demo">
         <button class="card pink" data-copy="#contentcreator #socialmedia #marketing #digitalmarketing #branding">
@@ -119,7 +119,7 @@
         <li class="teal"><svg><use href="#i-share"/></svg><div><b>Share links</b><p>Copy a <code>ditto://</code> link for a snippet or a whole category. Opening one adds it to a library, merging by name and skipping duplicates.</p></div></li>
         <li class="green"><svg><use href="#i-tray"/></svg><div><b>Import and export</b><p>Back up or move your whole library as a JSON file.</p></div></li>
         <li class="indigo"><svg><use href="#i-bolt"/></svg><div><b>Shortcuts and Spotlight</b><p>Copy and create snippets with App Intents, and find them from Spotlight.</p></div></li>
-        <li class="pink"><svg><use href="#i-devices"/></svg><div><b>Mac and iPhone</b><p>Zoomable cards on the Mac and a category rail on iPhone. Built with SwiftUI and SwiftData.</p></div></li>
+        <li class="pink"><svg><use href="#i-devices"/></svg><div><b>Mac and iPhone</b><p>SwiftUI and SwiftData, with zoomable cards on the Mac and a category rail on iPhone.</p></div></li>
       </ul>
     </section>
 
@@ -164,12 +164,11 @@
       const text = card.dataset.copy;
       card.querySelector('.chip').textContent = text.length + ' chars';
       card.addEventListener('click', async () => {
-        let ok = true;
-        try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+        try { await navigator.clipboard.writeText(text); } catch (e) {}
         card.querySelector('.copied')?.remove();
         const flood = document.createElement('span');
-        flood.className = ok ? 'copied' : 'copied failed';
-        flood.innerHTML = ok ? '<span class="glyph"><i></i><i></i></span>Copied' : 'The browser blocked the copy';
+        flood.className = 'copied';
+        flood.innerHTML = '<span class="glyph"><i></i><i></i></span>Copied';
         card.append(flood);
         setTimeout(() => flood.classList.add('out'), 900);
         setTimeout(() => flood.remove(), 1150);
