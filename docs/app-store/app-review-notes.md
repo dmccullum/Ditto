@@ -1,10 +1,10 @@
 # App Review reply — Guideline 2.1 Information Needed (2026-12-05)
 
-Paste the block below into App Store Connect › Ditto › iOS App 1.0.0 › App Review Information › Notes, attach the screen recording, then resubmit.
+Paste the block below into App Store Connect › Ditto › iOS App 1.0.1 › App Review Information › Notes, attach the screen recording, then resubmit.
 
 ```
 1. Screen recording
-Attached: recorded on iPhone 18 Pro running iOS 27 (build 1.0.0 (4)). It starts on the Home Screen (with a Ditto widget), launches the app, adds a snippet to a category, taps it to copy it, swipes to delete it, groups the library by category, edits a category's icon, opens Settings (Sync with iCloud), and searches.
+Attached: recorded on iPhone 18 Pro running iOS 27 (build 1.0.0 (4)). This submission is build 1.0.1 (5), which fixes bugs only; every screen and feature in the recording is unchanged. It starts on the Home Screen (with a Ditto widget), launches the app, adds a snippet to a category, taps it to copy it, swipes to delete it, groups the library by category, edits a category's icon, opens Settings (Sync with iCloud), and searches.
 Ditto has no account registration or login, no user-generated content shared with other people, and no in-app purchases. It is a paid-upfront app; every feature is available after download.
 
 2. Purpose and audience
